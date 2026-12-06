@@ -141,21 +141,27 @@ export function exampleOf(
 export const record = (
   id: string,
   data: Record<string, unknown> = {}
-): NoheadRecord<Record<string, unknown>> => ({
-  id,
-  object: "record",
-  collection_id: "col_1",
-  collection: "posts",
-  published_at: null,
-  revision: 1,
-  schema_version: 1,
-  history_pruned_through: null,
-  deleted_at: null,
-  purge_after: null,
-  data,
-  created_at: "2026-10-02T12:00:00.000Z",
-  updated_at: "2026-10-02T12:00:00.000Z",
-})
+): NoheadRecord<Record<string, unknown>> => {
+  // Not a literal: the oldest SDK's type has no editor_url (added in 0.29.0),
+  // which the newest SDK's requires.
+  const fields = {
+    id,
+    object: "record" as const,
+    collection_id: "col_1",
+    collection: "posts",
+    published_at: null,
+    revision: 1,
+    schema_version: 1,
+    history_pruned_through: null,
+    deleted_at: null,
+    purge_after: null,
+    data,
+    editor_url: `https://app.nohead.io/projects/prj_1/collections/col_1/records/${id}`,
+    created_at: "2026-10-02T12:00:00.000Z",
+    updated_at: "2026-10-02T12:00:00.000Z",
+  }
+  return fields
+}
 
 /** A list's page; `has_more` is whether there's a cursor, unless given. */
 export const page = (

@@ -67,12 +67,14 @@ export interface NoheadLoaderOptions extends ClientOptions {
    * `rendered`, so `render(entry)` returns its `<Content />`. As HTML (the
    * default), or with `richText: "markdown"`, through Astro's Markdown
    * pipeline (your remark and rehype plugins, syntax highlighting,
-   * headings).
+   * headings). Only these two: `"text"` is not HTML, so markup an editor
+   * typed would run on the page.
    */
   body?: string
   /**
    * How rich text fields read: `"html"` by default, strings ready for
-   * `set:html`, or `"markdown"`. The `"document"` form is the API's.
+   * `set:html`, or `"markdown"`. The `"document"` form is the API's;
+   * `"text"` is plain text, not HTML: never put it in `set:html`.
    */
   richText?: G.RichText
   /**
@@ -180,7 +182,9 @@ export function noheadLoader(options: NoheadLoaderOptions): Loader {
     ...client
   } = options
   if (!collection) throw new TypeError("noheadLoader needs a collection")
-  if (body && richText === "document") {
+  // Astro puts a rendered body in the page as it is: only the API's HTML
+  // (every text escaped) and Astro's own Markdown rendering are safe there.
+  if (body && richText !== "html" && richText !== "markdown") {
     throw new TypeError(
       'noheadLoader renders its body from HTML or Markdown: set richText to "html" or "markdown"'
     )

@@ -321,10 +321,18 @@ describe("noheadLoader", () => {
     })
   })
 
-  it("refuses a body it can't render", () => {
+  // Plain text isn't HTML: as a body, markup an editor typed would run.
+  it.each(["document", "text"])("refuses a %s body", (richText) => {
     expect(() =>
-      noheadLoader({ collection: "posts", body: "body", richText: "document" })
+      noheadLoader({
+        collection: "posts",
+        body: "body",
+        richText: richText as NoheadLoaderOptions["richText"],
+      })
     ).toThrow(/set richText to "html" or "markdown"/)
+  })
+
+  it("refuses a loader without a collection", () => {
     expect(() => noheadLoader({ collection: "" })).toThrow(
       "noheadLoader needs a collection"
     )

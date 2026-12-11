@@ -6,8 +6,13 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
-## Unreleased
+## 0.4.0
 
+- **Breaking, security:** `body` with `richText: "text"` rendered the
+  field's plain text as the entry's HTML, so markup an editor typed in it
+  (a `<script>`, say) ran on the site. `body` now takes `richText: "html"`
+  (the default, every text escaped) or `"markdown"`, and a loader with
+  another is a config error.
 - **Breaking:** an `apiKey` given to `noheadLoader` is the only key it
   reads, even when it's empty: `NOHEAD_API_KEY` from the environment counts
   only when `apiKey` is left out. A site passing

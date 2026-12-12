@@ -158,11 +158,14 @@ function urlOf(options: ImageTransform, original: Original, config: Config) {
   const size = sizeOf(options, original)
   const outside = options.fit === "outside" && outsideOf(size, original)
   const { width, height } = outside || size
+  const fit = outside ? "contain" : fitOf(options.fit, width, height)
   return imageUrl(original.url, {
     width,
     height,
-    fit: outside ? "contain" : fitOf(options.fit, width, height),
-    gravity: gravityOf(options.position),
+    fit,
+    // Only a crop has a part to keep: elsewhere it would make a second URL
+    // for the same image (Astro gives layout images the config's position).
+    gravity: fit === "cover" ? gravityOf(options.position) : undefined,
     format: formatOf(options.format ?? defaults?.format ?? "webp"),
     quality: qualityOf(options.quality ?? defaults?.quality),
   })

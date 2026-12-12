@@ -145,6 +145,18 @@ describe("the Astro image service", () => {
     ]
     for (const [position, options] of cases)
       expect(await gravity(position), position).toBe(`${at(options)}@webp`)
+    // Without a crop, nothing to keep.
+    expect(
+      (
+        await image({
+          src: base,
+          width: 300,
+          height: 200,
+          fit: "contain",
+          position: "top",
+        })
+      ).src
+    ).toBe(`${at("rs:fit:300:200")}@webp`)
   })
 
   it("scales an image to cover its box without cropping it, with fit outside", async () => {

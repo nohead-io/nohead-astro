@@ -6,7 +6,7 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
-## Unreleased
+## 0.5.0
 
 - The image service keeps the part of an image that `position` names when
   it crops (`position="top"`, `"left bottom"`, a compass point such as

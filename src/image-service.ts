@@ -66,43 +66,14 @@ const originals = new Map<string, Original>()
 
 /**
  * The Nohead image a `src` is: an `image_url`, an image's final URL, or
- * image metadata (an image the loader expanded) whose `src` is one. A final
- * URL this process didn't make (after a dev server's reload, say) is its
- * original's, without the size.
+ * image metadata (an image the loader expanded) whose `src` is one.
  */
 function originalOf(src: ImageTransform["src"]): Original | undefined {
   if (typeof src === "string")
-    return (
-      originals.get(src) ??
-      (isImageUrl(src) ? { url: withoutOptions(src) } : undefined)
-    )
+    return originals.get(src) ?? (isImageUrl(src) ? { url: src } : undefined)
   if (isImageUrl(src.src))
-    return {
-      url: withoutOptions(src.src),
-      width: src.width,
-      height: src.height,
-    }
+    return { url: src.src, width: src.width, height: src.height }
   return undefined
-}
-
-/**
- * An image URL without what a final URL adds: options before `/plain/`,
- * which `imageUrl` would otherwise keep beside its own, and a format after
- * the source (`@webp`), which it keeps when given none. An option has a
- * colon (`rs:fill:300:200`); the host may too, for its port.
- */
-function withoutOptions(url: string) {
-  const path = url.indexOf("/", url.indexOf("//") + 2)
-  const plain = url.indexOf("/plain/")
-  const kept = url
-    .slice(path, plain)
-    .split("/")
-    .filter((segment) => !segment.includes(":"))
-  return (
-    url.slice(0, path) +
-    kept.join("/") +
-    url.slice(plain).replace(/@[a-z]+$/, "")
-  )
 }
 
 /**

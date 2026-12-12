@@ -177,32 +177,6 @@ describe("the Astro image service", () => {
     expect(await url(base, 300)).toBe(`${at("rs:fill:300:300")}@webp`)
   })
 
-  it("makes a final URL it hasn't seen from its original, without stacking options", async () => {
-    // As after a dev server's reload, or in another server process.
-    const url = (src: string) =>
-      imageService.getURL({ src, width: 300, height: 200 }, config, logger)
-    expect(await url(`${at("rs:fill:600:400/q:70")}@avif`)).toBe(
-      `${at("rs:fill:300:200")}@webp`
-    )
-    // An SVG kept as a vector: in no format, not the final URL's.
-    expect(
-      await imageService.getURL(
-        {
-          src: `${at("rs:fill:600:400")}@webp`,
-          width: 300,
-          height: 200,
-          format: "svg",
-        },
-        config,
-        logger
-      )
-    ).toBe(at("rs:fill:300:200"))
-    // A port in the host isn't an option.
-    expect(
-      await url("http://localhost:3002/rs:fill:600:400/plain/0000/0000@webp")
-    ).toBe("http://localhost:3002/rs:fill:300:200/plain/0000/0000@webp")
-  })
-
   it("takes defaults from the service's config, which an image's own options override", async () => {
     const using = {
       service: { config: { quality: 70, format: "avif" } },

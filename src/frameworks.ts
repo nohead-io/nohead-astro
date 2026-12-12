@@ -1,6 +1,5 @@
-// What Astro's image components pass that the SDK's getImage doesn't read
-// for itself: quality presets, and a format before Astro validates it.
-// Internal to @nohead/astro/image-service.
+// What Astro's image components pass, as imageUrl's options. Internal to
+// @nohead/astro/image-service.
 import type { ImageOptions } from "@nohead/sdk/images"
 
 const FORMATS: Record<string, ImageOptions["format"]> = {
@@ -10,6 +9,15 @@ const FORMATS: Record<string, ImageOptions["format"]> = {
   jpg: "jpeg",
   png: "png",
 }
+// Astro's and Nuxt Image's fits, as imgproxy has them.
+const FITS: Record<string, ImageOptions["fit"]> = {
+  cover: "cover",
+  contain: "contain",
+  fill: "fill",
+  inside: "contain",
+  outside: "cover",
+  "scale-down": "contain",
+}
 // Astro's quality presets, as its own services read them.
 const QUALITIES: Record<string, number> = {
   low: 25,
@@ -18,13 +26,28 @@ const QUALITIES: Record<string, number> = {
   max: 100,
 }
 
+/**
+ * The fit asked for (an unknown one as `contain`, as Astro reads it), else
+ * `cover` for a box of both sizes, as Astro's and Nuxt Image's own services
+ * crop to it: an image fitted inside would be stretched to the <img>'s width
+ * and height.
+ */
+export const fitOf = (fit: unknown, width?: number, height?: number) =>
+  typeof fit === "string" && fit
+    ? Object.hasOwn(FITS, fit)
+      ? FITS[fit]
+      : "contain"
+    : width && height
+      ? "cover"
+      : undefined
+
 /** Any other format (an SVG's `svg`) leaves the image in its own. */
 export const formatOf = (format: unknown) =>
   typeof format === "string" && Object.hasOwn(FORMATS, format)
     ? FORMATS[format]
     : undefined
 
-const numberOf = (value: unknown) =>
+export const numberOf = (value: unknown) =>
   typeof value === "number"
     ? value
     : typeof value === "string" && value

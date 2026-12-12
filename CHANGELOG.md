@@ -16,6 +16,10 @@ minor release may also break it, and its notes mark each such change
 - `fit="outside"` scales an image with a known size (`imageMetadata`) to
   cover its box with nothing cut off, as Astro's own service does; it used
   to crop. Without the size, it still crops to the box.
+- An image whose `src` is a Nohead URL that already has options, such as
+  one an earlier build made, gets the image's options in their place. They
+  used to be added beside the URL's own, which made a different image. This
+  needs `@nohead/sdk` 0.30.0, now the oldest the package takes.
 
 ## 0.4.0
 

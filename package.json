@@ -50,7 +50,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nohead/sdk": ">=0.16.0 <1.0.0",
+    "@nohead/sdk": ">=0.30.0 <1.0.0",
     "yaml": "^2.9.1"
   },
   "peerDependencies": {

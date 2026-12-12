@@ -34,7 +34,7 @@ import sharpService, {
 } from "astro/assets/services/sharp"
 import { imageUrl, isImageUrl } from "@nohead/sdk/images"
 
-import { fitOf, formatOf, qualityOf } from "./frameworks.ts"
+import { fitOf, formatOf, gravityOf, qualityOf } from "./frameworks.ts"
 
 /**
  * The service's `config` in astro.config: defaults for every Nohead image,
@@ -101,14 +101,42 @@ function sizeOf({ width, height, widths }: ImageTransform, original: Original) {
   }
 }
 
+/**
+ * `fit="outside"` as sharp has it: scaled to cover the box with the whole
+ * image kept, one side running past it, never larger than the original.
+ * imgproxy has no such fit, so it's the size that does it, fitted; it takes
+ * the original's size, without which `fitOf` crops to the box instead.
+ */
+function outsideOf(
+  { width, height }: { width?: unknown; height?: unknown },
+  original: Original
+) {
+  if (typeof width !== "number" || typeof height !== "number") return undefined
+  if (!original.width || !original.height) return undefined
+  const scale = Math.min(
+    1,
+    Math.max(width / original.width, height / original.height)
+  )
+  return {
+    width: Math.round(original.width * scale),
+    height: Math.round(original.height * scale),
+  }
+}
+
 /** The URL of a Nohead image at a transform's size, format and quality. */
 function urlOf(options: ImageTransform, original: Original, config: Config) {
   const defaults = config?.service?.config
-  const { width, height } = sizeOf(options, original)
+  const size = sizeOf(options, original)
+  const outside = options.fit === "outside" && outsideOf(size, original)
+  const { width, height } = outside || size
+  const fit = outside ? "contain" : fitOf(options.fit, width, height)
   return imageUrl(original.url, {
     width,
     height,
-    fit: fitOf(options.fit, width, height),
+    fit,
+    // Only a crop has a part to keep: elsewhere it would make a second URL
+    // for the same image (Astro gives layout images the config's position).
+    gravity: fit === "cover" ? gravityOf(options.position) : undefined,
     format: formatOf(options.format ?? defaults?.format ?? "webp"),
     quality: qualityOf(options.quality ?? defaults?.quality),
   })

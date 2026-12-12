@@ -6,6 +6,17 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
+## Unreleased
+
+- The image service keeps the part of an image that `position` names when
+  it crops (`position="top"`, `"left bottom"`, a compass point such as
+  `"northeast"`, or `"attention"` for a smart crop). It used to crop from
+  the centre whatever `position` said. Percentages still crop from the
+  centre.
+- `fit="outside"` scales an image with a known size (`imageMetadata`) to
+  cover its box with nothing cut off, as Astro's own service does; it used
+  to crop. Without the size, it still crops to the box.
+
 ## 0.4.0
 
 - **Breaking, security:** `body` with `richText: "text"` rendered the

@@ -126,6 +126,7 @@ const cover = imageMetadata(post.data.cover) // or an `Asset` from @nohead/sdk
 
 - **`imageMetadata(asset)`** gives an image asset's URL and original size, as Astro's image metadata: `width` and `height` become optional, and no `srcset` width is larger than the original (a larger one becomes the original's width). It's undefined for a file, a video or an image still processing. Only for this image service: Astro's own would look for the file in your site.
 - **An `image_url`** works too, with `width` and `height`; Astro can't know the original's size from a URL.
+- **Fits and positions:** a box of both sizes is cropped (`cover`) unless a `fit` says otherwise. A crop keeps the part `position` names: CSS keywords (`top`, `left bottom`), a compass point (`northeast`), or `attention` for a smart crop; a percentage crops from the centre. `fit="outside"` covers the box without cropping when the original's size is known (`imageMetadata`), and crops to it otherwise.
 - **Formats:** WebP unless a `format` says otherwise. Give an SVG `format="svg"` to keep it a vector (an asset's `content_type` tells).
 - **Defaults** for every Nohead image go in the service's `config`, and an image's own options win: `service: { entrypoint: "@nohead/astro/image-service", config: { quality: 70 } }` (`format` too). The same `config` takes sharp's options (`jpeg`, `webp`, `avif`, `kernel`…) for your own images.
 - **`sharp`** is needed for your own images, as with Astro's default service.

@@ -34,7 +34,7 @@ import sharpService, {
 } from "astro/assets/services/sharp"
 import { imageUrl, isImageUrl } from "@nohead/sdk/images"
 
-import { fitOf, formatOf, qualityOf } from "./frameworks.ts"
+import { fitOf, formatOf, gravityOf, qualityOf } from "./frameworks.ts"
 
 /**
  * The service's `config` in astro.config: defaults for every Nohead image,
@@ -66,14 +66,38 @@ const originals = new Map<string, Original>()
 
 /**
  * The Nohead image a `src` is: an `image_url`, an image's final URL, or
- * image metadata (an image the loader expanded) whose `src` is one.
+ * image metadata (an image the loader expanded) whose `src` is one. A final
+ * URL this process didn't make (after a dev server's reload, say) is its
+ * original's, without the size.
  */
 function originalOf(src: ImageTransform["src"]): Original | undefined {
   if (typeof src === "string")
-    return originals.get(src) ?? (isImageUrl(src) ? { url: src } : undefined)
+    return (
+      originals.get(src) ??
+      (isImageUrl(src) ? { url: withoutOptions(src) } : undefined)
+    )
   if (isImageUrl(src.src))
-    return { url: src.src, width: src.width, height: src.height }
+    return {
+      url: withoutOptions(src.src),
+      width: src.width,
+      height: src.height,
+    }
   return undefined
+}
+
+/**
+ * An image URL without the options a final URL has before `/plain/`, which
+ * `imageUrl` would otherwise keep beside its own. An option has a colon
+ * (`rs:fill:300:200`); the host may too, for its port.
+ */
+function withoutOptions(url: string) {
+  const path = url.indexOf("/", url.indexOf("//") + 2)
+  const plain = url.indexOf("/plain/")
+  const kept = url
+    .slice(path, plain)
+    .split("/")
+    .filter((segment) => !segment.includes(":"))
+  return url.slice(0, path) + kept.join("/") + url.slice(plain)
 }
 
 /**
@@ -101,14 +125,39 @@ function sizeOf({ width, height, widths }: ImageTransform, original: Original) {
   }
 }
 
+/**
+ * `fit="outside"` as sharp has it: scaled to cover the box with the whole
+ * image kept, one side running past it, never larger than the original.
+ * imgproxy has no such fit, so it's the size that does it, fitted; it takes
+ * the original's size, without which `fitOf` crops to the box instead.
+ */
+function outsideOf(
+  { width, height }: { width?: unknown; height?: unknown },
+  original: Original
+) {
+  if (typeof width !== "number" || typeof height !== "number") return undefined
+  if (!original.width || !original.height) return undefined
+  const scale = Math.min(
+    1,
+    Math.max(width / original.width, height / original.height)
+  )
+  return {
+    width: Math.round(original.width * scale),
+    height: Math.round(original.height * scale),
+  }
+}
+
 /** The URL of a Nohead image at a transform's size, format and quality. */
 function urlOf(options: ImageTransform, original: Original, config: Config) {
   const defaults = config?.service?.config
-  const { width, height } = sizeOf(options, original)
+  const size = sizeOf(options, original)
+  const outside = options.fit === "outside" && outsideOf(size, original)
+  const { width, height } = outside || size
   return imageUrl(original.url, {
     width,
     height,
-    fit: fitOf(options.fit, width, height),
+    fit: outside ? "contain" : fitOf(options.fit, width, height),
+    gravity: gravityOf(options.position),
     format: formatOf(options.format ?? defaults?.format ?? "webp"),
     quality: qualityOf(options.quality ?? defaults?.quality),
   })

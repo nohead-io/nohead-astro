@@ -9,7 +9,9 @@ const FORMATS: Record<string, ImageOptions["format"]> = {
   jpg: "jpeg",
   png: "png",
 }
-// Astro's and Nuxt Image's fits, as imgproxy has them.
+// Astro's and Nuxt Image's fits, as imgproxy has them. `outside` covers
+// the box uncropped only where the original's size is known (the image
+// service's `outsideOf`); without it, it crops as `cover`.
 const FITS: Record<string, ImageOptions["fit"]> = {
   cover: "cover",
   contain: "contain",
@@ -17,6 +19,13 @@ const FITS: Record<string, ImageOptions["fit"]> = {
   inside: "contain",
   outside: "cover",
   "scale-down": "contain",
+}
+// CSS object-position's keywords, as imgproxy's gravity has them.
+const SIDES: Record<string, { vertical: string } | { horizontal: string }> = {
+  top: { vertical: "no" },
+  bottom: { vertical: "so" },
+  left: { horizontal: "we" },
+  right: { horizontal: "ea" },
 }
 // Astro's quality presets, as its own services read them.
 const QUALITIES: Record<string, number> = {
@@ -40,6 +49,30 @@ export const fitOf = (fit: unknown, width?: number, height?: number) =>
     : width && height
       ? "cover"
       : undefined
+
+/**
+ * Astro's `position`, CSS object-position's keywords (`top`, `left bottom`),
+ * as imgproxy's gravity: the part of the image a crop keeps. `attention`
+ * and `entropy`, sharp's strategies, as imgproxy's smart crop. Anything
+ * else (percentages, say) leaves the crop centred.
+ */
+export function gravityOf(position: unknown): string | undefined {
+  if (typeof position !== "string") return undefined
+  const words = position.trim().toLowerCase().split(/\s+/)
+  if (words.length === 1 && ["attention", "entropy"].includes(words[0]!))
+    return "sm"
+  if (words.length > 2) return undefined
+  let vertical = ""
+  let horizontal = ""
+  for (const word of words) {
+    const side = Object.hasOwn(SIDES, word) ? SIDES[word] : undefined
+    if (side && "vertical" in side && !vertical) vertical = side.vertical
+    else if (side && "horizontal" in side && !horizontal)
+      horizontal = side.horizontal
+    else if (word !== "center") return undefined
+  }
+  return vertical + horizontal || "ce"
+}
 
 /** Any other format (an SVG's `svg`) leaves the image in its own. */
 export const formatOf = (format: unknown) =>

@@ -127,6 +127,55 @@ describe("the Astro image service", () => {
     expect(await url({ format: "svg" })).toBe(at("rs:fill:300:200"))
   })
 
+  it("keeps the part of an image its position names when it crops", async () => {
+    const gravity = async (position: string) =>
+      (await image({ src: base, width: 300, height: 200, position })).src
+    const cases: [position: string, options: string][] = [
+      ["top", "rs:fill:300:200/g:no"],
+      ["right bottom", "rs:fill:300:200/g:soea"],
+      ["Left  Top", "rs:fill:300:200/g:nowe"],
+      ["center top", "rs:fill:300:200/g:no"],
+      ["center", "rs:fill:300:200/g:ce"],
+      ["attention", "rs:fill:300:200/g:sm"],
+      // Not a position imgproxy has: the crop stays centred.
+      ["25% 75%", "rs:fill:300:200"],
+      ["top bottom", "rs:fill:300:200"],
+    ]
+    for (const [position, options] of cases)
+      expect(await gravity(position), position).toBe(`${at(options)}@webp`)
+  })
+
+  it("scales an image to cover its box without cropping it, with fit outside", async () => {
+    // A 1000 × 500 original, as imageMetadata gives it.
+    const original = {
+      src: base,
+      width: 1000,
+      height: 500,
+      format: "png" as const,
+    }
+    const url = async (src: ImageTransform["src"], width: number) =>
+      (await image({ src, width, height: 300, fit: "outside" })).src
+    expect(await url(original, 300)).toBe(`${at("rs:fit:600:300")}@webp`)
+    // A wider box: the height runs past it. Never larger than the original.
+    expect(await url(original, 900)).toBe(`${at("rs:fit:900:450")}@webp`)
+    expect(await url(original, 1200)).toBe(`${at("rs:fit:1000:500")}@webp`)
+    // Without its size there's no telling: cropped to the box, as cover.
+    expect(await url(base, 300)).toBe(`${at("rs:fill:300:300")}@webp`)
+  })
+
+  it("makes a final URL it hasn't seen from its original, without stacking options", async () => {
+    // As after a dev server's reload, or in another server process.
+    const url = (src: string) =>
+      imageService.getURL({ src, width: 300, height: 200 }, config, logger)
+    expect(await url(`${at("rs:fill:600:400/q:70")}@avif`)).toBe(
+      `${at("rs:fill:300:200")}@webp`
+    )
+    // A port in the host isn't an option.
+    expect(
+      await url("http://localhost:3002/rs:fill:600:400/plain/0000/0000@webp")
+    ).toBe("http://localhost:3002/rs:fill:300:200/plain/0000/0000@webp")
+  })
+
   it("takes defaults from the service's config, which an image's own options override", async () => {
     const using = {
       service: { config: { quality: 70, format: "avif" } },

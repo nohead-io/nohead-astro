@@ -86,9 +86,10 @@ function originalOf(src: ImageTransform["src"]): Original | undefined {
 }
 
 /**
- * An image URL without the options a final URL has before `/plain/`, which
- * `imageUrl` would otherwise keep beside its own. An option has a colon
- * (`rs:fill:300:200`); the host may too, for its port.
+ * An image URL without what a final URL adds: options before `/plain/`,
+ * which `imageUrl` would otherwise keep beside its own, and a format after
+ * the source (`@webp`), which it keeps when given none. An option has a
+ * colon (`rs:fill:300:200`); the host may too, for its port.
  */
 function withoutOptions(url: string) {
   const path = url.indexOf("/", url.indexOf("//") + 2)
@@ -97,7 +98,11 @@ function withoutOptions(url: string) {
     .slice(path, plain)
     .split("/")
     .filter((segment) => !segment.includes(":"))
-  return url.slice(0, path) + kept.join("/") + url.slice(plain)
+  return (
+    url.slice(0, path) +
+    kept.join("/") +
+    url.slice(plain).replace(/@[a-z]+$/, "")
+  )
 }
 
 /**

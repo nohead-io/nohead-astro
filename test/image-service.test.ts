@@ -135,9 +135,11 @@ describe("the Astro image service", () => {
       ["right bottom", "rs:fill:300:200/g:soea"],
       ["Left  Top", "rs:fill:300:200/g:nowe"],
       ["center top", "rs:fill:300:200/g:no"],
-      ["center", "rs:fill:300:200/g:ce"],
+      ["southwest", "rs:fill:300:200/g:sowe"],
       ["attention", "rs:fill:300:200/g:sm"],
-      // Not a position imgproxy has: the crop stays centred.
+      // The centre is imgproxy's default; the rest it doesn't have.
+      ["center", "rs:fill:300:200"],
+      ["centre center", "rs:fill:300:200"],
       ["25% 75%", "rs:fill:300:200"],
       ["top bottom", "rs:fill:300:200"],
     ]
@@ -170,6 +172,19 @@ describe("the Astro image service", () => {
     expect(await url(`${at("rs:fill:600:400/q:70")}@avif`)).toBe(
       `${at("rs:fill:300:200")}@webp`
     )
+    // An SVG kept as a vector: in no format, not the final URL's.
+    expect(
+      await imageService.getURL(
+        {
+          src: `${at("rs:fill:600:400")}@webp`,
+          width: 300,
+          height: 200,
+          format: "svg",
+        },
+        config,
+        logger
+      )
+    ).toBe(at("rs:fill:300:200"))
     // A port in the host isn't an option.
     expect(
       await url("http://localhost:3002/rs:fill:600:400/plain/0000/0000@webp")

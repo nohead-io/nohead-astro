@@ -20,6 +20,17 @@ const FITS: Record<string, ImageOptions["fit"]> = {
   outside: "cover",
   "scale-down": "contain",
 }
+// sharp's gravities, as imgproxy's.
+const COMPASS: Record<string, string> = {
+  north: "no",
+  northeast: "noea",
+  east: "ea",
+  southeast: "soea",
+  south: "so",
+  southwest: "sowe",
+  west: "we",
+  northwest: "nowe",
+}
 // CSS object-position's keywords, as imgproxy's gravity has them.
 const SIDES: Record<string, { vertical: string } | { horizontal: string }> = {
   top: { vertical: "no" },
@@ -51,16 +62,20 @@ export const fitOf = (fit: unknown, width?: number, height?: number) =>
       : undefined
 
 /**
- * Astro's `position`, CSS object-position's keywords (`top`, `left bottom`),
- * as imgproxy's gravity: the part of the image a crop keeps. `attention`
- * and `entropy`, sharp's strategies, as imgproxy's smart crop. Anything
- * else (percentages, say) leaves the crop centred.
+ * Astro's `position` as imgproxy's gravity: the part of the image a crop
+ * keeps. CSS object-position's keywords (`top`, `left bottom`), and what
+ * Astro's sharp service also takes: a compass point (`northeast`), or
+ * `attention` and `entropy` as imgproxy's smart crop. The centre, imgproxy's
+ * default, and anything else (percentages, say) leave the URL without one.
  */
 export function gravityOf(position: unknown): string | undefined {
   if (typeof position !== "string") return undefined
   const words = position.trim().toLowerCase().split(/\s+/)
-  if (words.length === 1 && ["attention", "entropy"].includes(words[0]!))
-    return "sm"
+  if (words.length === 1) {
+    const [word] = words as [string]
+    if (word === "attention" || word === "entropy") return "sm"
+    if (Object.hasOwn(COMPASS, word)) return COMPASS[word]
+  }
   if (words.length > 2) return undefined
   let vertical = ""
   let horizontal = ""
@@ -69,9 +84,9 @@ export function gravityOf(position: unknown): string | undefined {
     if (side && "vertical" in side && !vertical) vertical = side.vertical
     else if (side && "horizontal" in side && !horizontal)
       horizontal = side.horizontal
-    else if (word !== "center") return undefined
+    else if (word !== "center" && word !== "centre") return undefined
   }
-  return vertical + horizontal || "ce"
+  return vertical + horizontal || undefined
 }
 
 /** Any other format (an SVG's `svg`) leaves the image in its own. */

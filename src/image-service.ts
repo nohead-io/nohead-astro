@@ -58,9 +58,9 @@ interface Original {
 
 /**
  * Each Nohead image's final URL, as `validateOptions` made it `src`, with
- * the original it came from: `srcset` widths are made from the original's
- * URL, since `imageUrl` can't take a URL that already has options. One
- * entry per image and size a site renders.
+ * the original it came from: its size, which `srcset` widths and a fit
+ * outside need and the final URL doesn't carry. One entry per image and
+ * size a site renders.
  */
 const originals = new Map<string, Original>()
 

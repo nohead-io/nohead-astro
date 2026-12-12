@@ -256,6 +256,17 @@ describe("the Astro image service", () => {
     expect(await imageService.getURL(options, config, logger)).toBe(options.src)
   })
 
+  // Such as one a page saved from an earlier build: it isn't in this build's
+  // own list of final URLs.
+  it("gives a final URL it didn't make this build its own options, in place of the URL's", async () => {
+    const rendered = await image({
+      src: at("rs:fit:1200:0/q:80"),
+      width: 400,
+      height: 300,
+    })
+    expect(rendered.src).toBe(`${at("rs:fill:400:300")}@webp`)
+  })
+
   it("keeps an image with a known original size within it", async () => {
     // A 1000 × 500 original, as imageMetadata gives it.
     const original = {

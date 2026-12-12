@@ -32,9 +32,9 @@ import type { ImageMetadata, ImageTransform, LocalImageService } from "astro"
 import sharpService, {
   type SharpImageServiceConfig,
 } from "astro/assets/services/sharp"
-import { imageUrl, isImageUrl } from "@nohead/sdk/images"
+import { getImage, isImageUrl } from "@nohead/sdk/images"
 
-import { fitOf, formatOf, qualityOf } from "./frameworks.ts"
+import { formatOf, qualityOf } from "./frameworks.ts"
 
 /**
  * The service's `config` in astro.config: defaults for every Nohead image,
@@ -105,13 +105,18 @@ function sizeOf({ width, height, widths }: ImageTransform, original: Original) {
 function urlOf(options: ImageTransform, original: Original, config: Config) {
   const defaults = config?.service?.config
   const { width, height } = sizeOf(options, original)
-  return imageUrl(original.url, {
-    width,
-    height,
-    fit: fitOf(options.fit, width, height),
-    format: formatOf(options.format ?? defaults?.format ?? "webp"),
-    quality: qualityOf(options.quality ?? defaults?.quality),
-  })
+  // The SDK's provider for image components (written for Nuxt Image's,
+  // whose modifiers Astro's match): it reads the fit and format names, and
+  // crops to a box of both sizes.
+  return getImage(original.url, {
+    modifiers: {
+      width,
+      height,
+      fit: options.fit,
+      format: options.format ?? defaults?.format ?? "webp",
+      quality: qualityOf(options.quality ?? defaults?.quality),
+    },
+  }).url
 }
 
 const imageService: LocalImageService<ImageServiceConfig> = {

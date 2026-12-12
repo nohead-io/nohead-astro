@@ -31,14 +31,6 @@ import type * as G from "@nohead/sdk"
 import { collectionSchema } from "./schema.ts"
 import { collectionFromFile } from "./schema-file.ts"
 
-/** The environment's variables, where there is one (Node, Bun, Deno). */
-function environment(): Record<string, string | undefined> {
-  const process = (
-    globalThis as { process?: { env?: Record<string, string | undefined> } }
-  ).process
-  return process?.env ?? {}
-}
-
 export interface NoheadLoaderOptions extends ClientOptions {
   /** The collection's slug or ID. */
   collection: string
@@ -201,7 +193,7 @@ export function noheadLoader(options: NoheadLoaderOptions): Loader {
   // gives apiKey reads with that alone: when its variable is unset, a
   // NOHEAD_API_KEY in the shell (another project's, maybe) mustn't stand in.
   const keyGiven = Object.hasOwn(options, "apiKey")
-  const apiKey = () => (keyGiven ? client.apiKey : environment().NOHEAD_API_KEY)
+  const apiKey = () => (keyGiven ? client.apiKey : process.env.NOHEAD_API_KEY)
   const connect = () => {
     const key = apiKey()
     if (!key) {
@@ -275,13 +267,11 @@ export function noheadLoader(options: NoheadLoaderOptions): Loader {
       const records = []
       for await (const record of nohead.records.list(collection, {
         limit: 100,
-        filter: { published_at: { exists: true }, ...filter },
+        filter: { ...filter, published_at: publishedAt },
         expand,
       })) {
         records.push(record)
       }
-      // Embedded records are published too, unless entries may not be.
-
       // Every entry is made before the store changes, so a failure leaves
       // the entries as they were.
       const entries = await Promise.all(

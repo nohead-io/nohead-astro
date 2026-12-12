@@ -47,7 +47,7 @@ export const formatOf = (format: unknown) =>
     ? FORMATS[format]
     : undefined
 
-export const numberOf = (value: unknown) =>
+const numberOf = (value: unknown) =>
   typeof value === "number"
     ? value
     : typeof value === "string" && value

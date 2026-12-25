@@ -2,12 +2,13 @@
 const MEDIA = "https://media.nohead.io/"
 
 /**
- * Any other tag, or an `<img>` as a Markdown processor writes it: every value
- * in double quotes. Every tag is matched whole, so that an `<img` in another
- * one's attribute, where processors leave < as it is, isn't taken for one.
+ * A comment, an element whose content is text, any other tag, or an `<img>` as
+ * a Markdown processor writes it: every value in double quotes. The first
+ * three are matched whole, so that an `<img` inside one (in an attribute too,
+ * where processors leave < as it is) isn't taken for an image.
  */
 const TAG =
-  /<(?!img\s)\/?[a-z](?:[^"'>]|"[^"]*"|'[^']*')*>|<img((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)\s*\/?>/gi
+  /<!--(?:[^]*?-->|[^]*)|<(script|style|textarea|title)(?=[\s/>])(?:[^]*?<\/\1\s*>|[^]*)|<(?!img\s)\/?[a-z](?:[^"'>]|"[^"]*"|'[^']*')*>|<img((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)\s*\/?>/gi
 const ATTRIBUTE = /\s([^\s"'<>=/]+)="([^"]*)"/g
 
 /**
@@ -17,13 +18,20 @@ const ATTRIBUTE = /\s([^\s"'<>=/]+)="([^"]*)"/g
  * a tag shown in code is escaped, and can't be mistaken for one.
  */
 export function showVideos(html: string): string {
-  return html.replace(TAG, (tag, attributes?: string) => {
-    if (attributes === undefined) return tag
+  let linked = false
+  return html.replace(TAG, (tag, _, attributes?: string) => {
+    if (attributes === undefined) {
+      if (/^<\/?a[\s>]/i.test(tag)) linked = tag[1] !== "/"
+      return tag
+    }
     const { src, alt } = imageOf(attributes)
     if (!src?.startsWith(MEDIA)) return tag
     const label = alt ? ` aria-label="${alt}"` : ""
     // `#t` makes Safari show the first frame.
-    return `<video src="${src}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}><a href="${src}">${alt || "Video"}</a></video>`
+    const start = `<video src="${src}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}>`
+    const text = alt || "Video"
+    // A link can't hold another.
+    return `${start}${linked ? text : `<a href="${src}">${text}</a>`}</video>`
   })
 }
 
@@ -39,8 +47,13 @@ function imageOf(attributes: string): { src?: string; alt?: string } {
   // puts the attributes in this one, as JSON, to optimise the image later.
   const marker = values.get("__ASTRO_IMAGE_")
   if (marker !== undefined) {
-    const image = JSON.parse(decoded(marker)) as { src: string; alt?: string }
-    return { src: escaped(image.src), alt: escaped(image.alt ?? "") }
+    try {
+      const image = JSON.parse(decoded(marker)) as { src: string; alt?: string }
+      return { src: escaped(image.src), alt: escaped(image.alt ?? "") }
+    } catch {
+      // Not Astro's: someone wrote it, in HTML in the Markdown.
+      return {}
+    }
   }
   // Processors leave < and > as they are in an attribute.
   const alt = values.get("alt")

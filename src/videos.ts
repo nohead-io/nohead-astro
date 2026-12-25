@@ -87,9 +87,11 @@ function imagesIn(html: string): Found[] {
     .sort((a, b) => (startOf(a.image) ?? 0) - (startOf(b.image) ?? 0))
 }
 
-/** Whether an SVG or a formula ends with its own tag (`<svg/>`): the text after it isn't in it. */
+/** Whether a tag of an SVG or a formula ends itself (`<path/>`): the text after it isn't in it. */
 function closesItself(tag: string): boolean {
-  return parseFragment(BODY, `${tag}.`, {}).childNodes.length > 1
+  // Only in an SVG or a formula does the slash count for every name.
+  const [svg] = parseFragment(BODY, `<svg>${tag}.`, {}).childNodes
+  return svg !== undefined && "childNodes" in svg && svg.childNodes.length > 1
 }
 
 function attributesOf(image: Element): { src?: string; alt?: string } {

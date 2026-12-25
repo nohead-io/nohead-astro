@@ -412,6 +412,11 @@ describe("noheadLoader", () => {
       shown: `<p>${closed}${player("", "Video")}</p>`,
     })),
     {
+      name: "a video in a formula, after a closed part of it, without a <span>",
+      html: `<math><mi><mglyph/><img src="${video}" alt=""></mi></math>`,
+      shown: `<math><mi><mglyph/>${player("", "Video")}</mi></math>`,
+    },
+    {
       name: "a video that ends an open SVG whose tag only looks closed",
       html: `<svg id=a/><img src="${video}" alt="">`,
       shown: `<svg id=a/><span>${player("", "Video")}</span>`,

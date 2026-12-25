@@ -85,7 +85,7 @@ it("a build plays a video in a Markdown body, and leaves one shown in code", asy
 
 it("a build shows an image in a Markdown body, from a host the site optimises", async () => {
   const post = await readFile(join(outDir, "post/index.html"), "utf8")
-  expect(post.match(/<img.*?>/g)).toEqual([
-    '<img alt="A “Q&amp;A” &lt;b&gt;" title="At dusk" src="https://images.nohead.io/plain/0000/0001">',
+  expect(post.match(/<img(?:[^">]|"[^"]*")*>/g)).toEqual([
+    '<img alt="A “Q&amp;A” <b>" title="At dusk" src="https://images.nohead.io/plain/0000/0001">',
   ])
 })

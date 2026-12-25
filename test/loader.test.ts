@@ -354,7 +354,10 @@ describe("noheadLoader", () => {
     {
       name: "the same, as remark writes it",
       html: `<img __ASTRO_IMAGE_="{&#x22;alt&#x22;:&#x22;Q&#x26;A &#x60;x&#x60;&#x22;,&#x22;src&#x22;:&#x22;${video}&#x22;,&#x22;index&#x22;:0}">`,
-      shown: player(' aria-label="Q&amp;A `x`"', "Q&amp;A `x`"),
+      shown: player(
+        ' aria-label="Q&amp;A &#x60;x&#x60;"',
+        "Q&amp;A &#x60;x&#x60;"
+      ),
     },
     // A link's title that opens a tag, and code that would close it: taken
     // for one, the code would become the link's attributes and run.
@@ -364,6 +367,24 @@ describe("noheadLoader", () => {
           `<p><a href="https://example.com/" title="<img a=">A</a> <code>" ${code}></code></p>`
       )
       .map((html) => ({ name: "text and titles as text", html, shown: html })),
+    {
+      name: "a linked video without a link of its own inside the player",
+      html: `<a href="https://example.com/"><img src="${video}" alt="Planing"></a> <img src="${video}" alt="Planing">`,
+      shown: `<a href="https://example.com/">${player(' aria-label="Planing"', "Planing").replace(/<a.*<\/a>/, "Planing")}</a> ${player(' aria-label="Planing"', "Planing")}`,
+    },
+    // HTML in the Markdown, which processors keep: none of these is an image.
+    ...[
+      `<!-- <img src="${video}" alt=""> -->`,
+      `<!-- <img src="${video}" alt="">`,
+      `<textarea><img src="${video}" alt=""></textarea>`,
+      `<script>const a = '<img src="${video}" alt="">'</script>`,
+      '<img __ASTRO_IMAGE_="x">',
+    ].map((html) => ({ name: `${html} as it is`, html, shown: html })),
+    {
+      name: "a video after a comment",
+      html: `<!-- a --><img src="${video}" alt=""><!-- b -->`,
+      shown: `<!-- a -->${player("", "Video")}<!-- b -->`,
+    },
     {
       name: "an image as an image",
       html: '<img src="https://images.nohead.io/plain/a/b" alt="Quay">',
@@ -377,9 +398,9 @@ describe("noheadLoader", () => {
     },
     {
       name: "an image Astro would optimise as it was, with what plugins gave it",
-      html: '<img class="wide" __ASTRO_IMAGE_="{&quot;className&quot;:[&quot;wide&quot;],&quot;alt&quot;:&quot;A \\&quot;<b>\\&quot; $& &amp;amp; co&quot;,&quot;width&quot;:600,&quot;src&quot;:&quot;https://images.nohead.io/plain/a/b?x=1&amp;y=2&quot;,&quot;index&quot;:0,&quot;inferSize&quot;:true}">',
+      html: '<img class="wide" __ASTRO_IMAGE_="{&quot;className&quot;:[&quot;wide&quot;],&quot;alt&quot;:&quot;A \\&quot;<b>\\&quot; $& &amp;amp; co&quot;,&quot;width&quot;:600,&quot;ariaDescribedBy&quot;:[&quot;a&quot;,&quot;b&quot;],&quot;dataZoom&quot;:&quot;1&quot;,&quot;hidden&quot;:true,&quot;src&quot;:&quot;https://images.nohead.io/plain/a/b?x=1&amp;y=2&quot;,&quot;index&quot;:0,&quot;inferSize&quot;:true}">',
       shown:
-        '<img class="wide" alt="A &quot;&lt;b&gt;&quot; $&amp; &amp;amp; co" width="600" src="https://images.nohead.io/plain/a/b?x=1&amp;y=2">',
+        '<img class="wide" alt="A &quot;<b>&quot; $&amp; &amp;amp; co" width="600" aria-describedby="a b" data-zoom="1" hidden src="https://images.nohead.io/plain/a/b?x=1&amp;y=2">',
     },
   ])("shows in a Markdown body $name", async ({ html, shown }) => {
     const { load } = loader([page([published("rec_1", { body: "" })], null)], {

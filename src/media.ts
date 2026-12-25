@@ -1,13 +1,16 @@
+import { toHtml } from "hast-util-to-html"
+
 /** Where Nohead serves video to play in a page. */
 const MEDIA = "https://media.nohead.io/"
 
 /**
- * Any other tag, or an `<img>` as a Markdown processor writes it: every value
- * in double quotes. Every tag is matched whole, so that an `<img` in another
- * one's attribute, where processors leave < as it is, isn't taken for one.
+ * A comment, an element whose content is text, any other tag, or an `<img>` as
+ * a Markdown processor writes it: every value in double quotes. The first
+ * three are matched whole, so that an `<img` inside one (in an attribute too,
+ * where processors leave < as it is) isn't taken for an image.
  */
 const TAG =
-  /<(?!img\s)\/?[a-z](?:[^"'>]|"[^"]*"|'[^']*')*>|<img((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)\s*\/?>/gi
+  /<!--(?:[^]*?-->|[^]*)|<(script|style|textarea|title)(?=[\s/>])(?:[^]*?<\/\1\s*>|[^]*)|<(?!img\s)\/?[a-z](?:[^"'>]|"[^"]*"|'[^']*')*>|<img((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)\s*\/?>/gi
 const ATTRIBUTE = /\s([^\s"'<>=/]+)="([^"]*)"/g
 
 /**
@@ -27,13 +30,13 @@ const MARKER = "__ASTRO_IMAGE_"
  * can't be mistaken for one.
  */
 export function showMedia(html: string): string {
-  return html.replace(TAG, (tag, attributes?: string) => {
-    if (attributes === undefined) return tag
-    const marker = valuesOf(tag).get(MARKER)
-    const image =
-      marker === undefined
-        ? tag
-        : tag.replace(`${MARKER}="${marker}"`, () => attributesOf(marker))
+  let linked = false
+  return html.replace(TAG, (tag, _, attributes?: string) => {
+    if (attributes === undefined) {
+      if (/^<\/?a[\s>]/i.test(tag)) linked = tag[1] !== "/"
+      return tag
+    }
+    const image = unmarked(tag)
     const values = valuesOf(image)
     const src = values.get("src")
     if (!src?.startsWith(MEDIA)) return image
@@ -41,7 +44,10 @@ export function showMedia(html: string): string {
     const alt = values.get("alt")?.replace(/</g, "&lt;").replace(/>/g, "&gt;")
     const label = alt ? ` aria-label="${alt}"` : ""
     // `#t` makes Safari show the first frame.
-    return `<video src="${src}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}><a href="${src}">${alt || "Video"}</a></video>`
+    const start = `<video src="${src}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}>`
+    const text = alt || "Video"
+    // A link can't hold another.
+    return `${start}${linked ? text : `<a href="${src}">${text}</a>`}</video>`
   })
 }
 
@@ -52,18 +58,36 @@ function valuesOf(tag: string): Map<string, string> {
   )
 }
 
-/** The attributes in Astro's marker, as HTML, without the two it adds. */
-function attributesOf(marker: string): string {
-  const values = JSON.parse(decoded(marker)) as Record<string, unknown>
-  return Object.entries(values)
-    .filter(
-      ([name, value]) =>
-        // A `class` is a list here, and still on the tag too.
-        !["index", "inferSize", "className"].includes(name) &&
-        ["string", "number"].includes(typeof value)
-    )
-    .map(([name, value]) => `${name}="${escaped(String(value))}"`)
-    .join(" ")
+/** An `<img>` with the attributes in Astro's marker back in its place. */
+function unmarked(tag: string): string {
+  const marker = valuesOf(tag).get(MARKER)
+  if (marker === undefined) return tag
+  let properties
+  try {
+    properties = JSON.parse(decoded(marker)) as Record<string, string>
+  } catch {
+    // Not Astro's: someone wrote it, in HTML in the Markdown.
+    return tag
+  }
+  // They have hast's names and types: `ariaLabel`, `hidden: true`.
+  const image = toHtml(
+    {
+      type: "element",
+      tagName: "img",
+      // Without what Astro added, and the class, which is still on the tag.
+      properties: {
+        ...properties,
+        index: undefined,
+        inferSize: undefined,
+        className: undefined,
+      },
+      children: [],
+    },
+    { characterReferences: { useNamedReferences: true } }
+  )
+  return tag.replace(`${MARKER}="${marker}"`, () =>
+    image.slice("<img ".length, -">".length)
+  )
 }
 
 /** An attribute's value, from the references processors write in one. */
@@ -73,12 +97,4 @@ function decoded(value: string): string {
     .replace(/&(?:#x27|apos);/g, "'")
     .replaceAll("&#x60;", "`")
     .replace(/&(?:#x26|amp);/g, "&")
-}
-
-function escaped(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
 }

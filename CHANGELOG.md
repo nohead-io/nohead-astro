@@ -12,7 +12,7 @@ minor release may also break it, and its notes mark each such change
   `<video>` player in `<Content />`, as it is with HTML. Markdown writes a
   video as an image, so it used to be a broken one. Entries Astro kept from
   an earlier build change when their record does, or with
-  `astro build --force`.
+  `astro build --force` (`astro dev --force` in development).
 
 ## 0.5.0
 

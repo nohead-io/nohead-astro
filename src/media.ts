@@ -52,7 +52,7 @@ type Element = DefaultTreeAdapterTypes.Element
 interface Found {
   image: Element
   linked: boolean
-  /** Whether it may end an SVG or a formula that is still open. */
+  /** Whether it ends an SVG or a formula that is still open. */
   ends: boolean
 }
 
@@ -74,11 +74,13 @@ function imagesIn(html: string): Found[] {
   for (const { parent, linked } of parents)
     for (const node of parent.childNodes) {
       if (!("tagName" in node)) continue
-      if (
-        node.namespaceURI !== spec.NS.HTML &&
-        !node.sourceCodeLocation?.endTag
-      )
-        cutOffAt.add(node.sourceCodeLocation?.endOffset)
+      const at = node.sourceCodeLocation
+      if (node.namespaceURI !== spec.NS.HTML && at && !at.endTag) {
+        const closed =
+          node.childNodes.length === 0 &&
+          closesItself(html.slice(at.startOffset, at.endOffset))
+        if (!closed) cutOffAt.add(at.endOffset)
+      }
       if (node.tagName === "img") images.push({ image: node, linked })
       parents.push({
         parent: "content" in node ? node.content : node,
@@ -89,6 +91,11 @@ function imagesIn(html: string): Found[] {
   return images
     .map((found) => ({ ...found, ends: cutOffAt.has(startOf(found.image)) }))
     .sort((a, b) => (startOf(a.image) ?? 0) - (startOf(b.image) ?? 0))
+}
+
+/** Whether an SVG or a formula ends with its own tag (`<svg/>`): the text after it isn't in it. */
+function closesItself(tag: string): boolean {
+  return parseFragment(`${tag}.`).childNodes.length > 1
 }
 
 function attributesOf(image: Element): Record<string, string> {

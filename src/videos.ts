@@ -1,14 +1,24 @@
 /** Where Nohead serves video to play in a page. */
 const MEDIA = "https://media.nohead.io/"
 
+/** The rest of a tag, or of the text where it's never closed. */
+const REST = `(?:[^"'>]|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)`
+
 /**
- * A comment, an element whose content is text, any other tag, or an `<img>` as
- * a Markdown processor writes it: every value in double quotes. The first
- * three are matched whole, so that an `<img` inside one (in an attribute too,
- * where processors leave < as it is) isn't taken for an image.
+ * A comment, an element whose content is text, an `<img>` as a Markdown
+ * processor writes it (every value in double quotes), or any other tag. All
+ * are matched whole, so that an `<img` inside one (in an attribute too, where
+ * processors leave < as it is) isn't taken for an image.
  */
-const TAG =
-  /<!--(?:[^]*?-->|[^]*)|<(script|style|textarea|title)(?=[\s/>])(?:[^]*?<\/\1\s*>|[^]*)|<(?!img\s)\/?[a-z](?:[^"'>]|"[^"]*"|'[^']*')*>|<img((?:\s+[^\s"'<>=/]+(?:="[^"]*")?)+)\s*\/?>/gi
+const TAG = new RegExp(
+  [
+    "<!--(?:[^]*?-->|[^]*)",
+    `<(script|style|textarea|title)(?=[\\s/>])${REST}(?:[^]*?</\\1\\s*>|[^]*)`,
+    `<img((?:\\s+[^\\s"'<>=/]+(?:="[^"]*")?)+)\\s*/?>`,
+    `</?[a-z]${REST}`,
+  ].join("|"),
+  "gi"
+)
 const ATTRIBUTE = /\s([^\s"'<>=/]+)="([^"]*)"/g
 
 /**

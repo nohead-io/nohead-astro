@@ -374,6 +374,8 @@ describe("noheadLoader", () => {
       `<!-- <img src="${video}" alt=""> -->`,
       `<!-- <img src="${video}" alt="">`,
       `<textarea><img src="${video}" alt=""></textarea>`,
+      `<textarea title="</textarea>"><img src="${video}" alt=""></textarea>`,
+      `<img alt='<img src="${video}" alt="">' src="a.png">`,
       `<script>const a = '<img src="${video}" alt="">'</script>`,
       '<img __ASTRO_IMAGE_="x">',
     ].map((html) => ({ name: `${html} as it is`, html, shown: html })),

@@ -1,4 +1,8 @@
-import { type DefaultTreeAdapterTypes, parseFragment } from "parse5"
+import {
+  type DefaultTreeAdapterTypes,
+  html as spec,
+  parseFragment,
+} from "parse5"
 
 /** Where Nohead serves video to play in a page. */
 const MEDIA = "https://media.nohead.io/"
@@ -20,11 +24,14 @@ const MARKER = "__astro_image_"
 export function showVideos(html: string): string {
   let shown = ""
   let end = 0
-  for (const { image, linked } of imagesIn(html)) {
+  for (const { image, linked, ends } of imagesIn(html)) {
     const at = image.sourceCodeLocation
     const { src, alt = "" } = attributesOf(image)
     if (!at || !src?.startsWith(MEDIA)) continue
-    shown += html.slice(end, at.startOffset) + player(src, alt, linked)
+    const video = player(src, alt, linked)
+    shown += html.slice(end, at.startOffset)
+    // An image ends an open SVG; a video doesn't, but a span does.
+    shown += ends ? `<span>${video}</span>` : video
     end = at.endOffset
   }
   return shown + html.slice(end)
@@ -32,34 +39,46 @@ export function showVideos(html: string): string {
 
 type Element = DefaultTreeAdapterTypes.Element
 
-/** The images of a page's part, in order, and whether each is in a link. */
-function imagesIn(html: string): { image: Element; linked: boolean }[] {
-  const root = parseFragment(html, {
-    sourceCodeLocationInfo: true,
-    // As a browser without scripts, which shows what is in a <noscript>.
-    scriptingEnabled: false,
-  })
+interface Found {
+  image: Element
+  linked: boolean
+  /** Whether it may end an SVG or a formula that is still open. */
+  ends: boolean
+}
+
+/** The images of a page's part, in order. */
+function imagesIn(html: string): Found[] {
   const images: { image: Element; linked: boolean }[] = []
+  const cutOffAt = new Set<number | undefined>()
   // Goes on with what it adds, rather than calling itself: a body can nest
   // deeper than calls can.
   const parents: {
     parent: DefaultTreeAdapterTypes.ParentNode
     linked: boolean
-  }[] = [{ parent: root, linked: false }]
+  }[] = [
+    {
+      parent: parseFragment(html, { sourceCodeLocationInfo: true }),
+      linked: false,
+    },
+  ]
   for (const { parent, linked } of parents)
     for (const node of parent.childNodes) {
       if (!("tagName" in node)) continue
+      if (
+        node.namespaceURI !== spec.NS.HTML &&
+        !node.sourceCodeLocation?.endTag
+      )
+        cutOffAt.add(node.sourceCodeLocation?.endOffset)
       if (node.tagName === "img") images.push({ image: node, linked })
       parents.push({
         parent: "content" in node ? node.content : node,
         linked: linked || node.tagName === "a",
       })
     }
-  return images.sort(
-    (a, b) =>
-      (a.image.sourceCodeLocation?.startOffset ?? 0) -
-      (b.image.sourceCodeLocation?.startOffset ?? 0)
-  )
+  const startOf = (image: Element) => image.sourceCodeLocation?.startOffset
+  return images
+    .map((found) => ({ ...found, ends: cutOffAt.has(startOf(found.image)) }))
+    .sort((a, b) => (startOf(a.image) ?? 0) - (startOf(b.image) ?? 0))
 }
 
 function attributesOf(image: Element): { src?: string; alt?: string } {

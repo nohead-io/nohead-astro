@@ -397,6 +397,13 @@ describe("noheadLoader", () => {
       shown: `<script>a</script x>${player("", "Video")}`,
     },
     {
+      name: "a video that starts at a time of its own",
+      html: `<img src="${video}#t=10" alt="">`,
+      shown: player("", "Video")
+        .replaceAll("#t=0.001", "")
+        .replaceAll(video, `${video}#t=10`),
+    },
+    {
       name: "a video after a short comment",
       html: `<!--><img src="${video}" alt="">`,
       shown: `<!-->${player("", "Video")}`,

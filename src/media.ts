@@ -54,8 +54,9 @@ export function showMedia(html: string): string {
     // Processors leave < and > as they are in an attribute.
     const alt = values.get("alt")?.replace(/</g, "&lt;").replace(/>/g, "&gt;")
     const label = alt ? ` aria-label="${alt}"` : ""
-    // `#t` makes Safari show the first frame.
-    const start = `<video src="${src}#t=0.001"${linked ? "" : " controls"} playsinline preload="metadata" loading="lazy"${label}>`
+    // `#t` makes Safari show the first frame, unless the URL has a time.
+    const time = src.includes("#") ? "" : "#t=0.001"
+    const start = `<video src="${src}${time}"${linked ? "" : " controls"} playsinline preload="metadata" loading="lazy"${label}>`
     const text = alt || "Video"
     // A link can't hold controls or another link: there it's a still.
     return `${start}${linked ? text : `<a href="${src}">${text}</a>`}</video>`

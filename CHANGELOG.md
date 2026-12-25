@@ -13,6 +13,11 @@ minor release may also break it, and its notes mark each such change
   video as an image, so it used to be a broken one. Entries Astro kept from
   an earlier build change when their record does, or with
   `astro build --force`.
+- With `richText: "markdown"` and Astro 7's default Markdown processor, an
+  image in the `body` field's text has its `src` in `<Content />` when
+  `image.domains` or `image.remotePatterns` takes its URL. It used to be an
+  `<img>` without one, which shows nothing. The image comes from its own URL, not optimised by
+  Astro. Entries Astro kept change as above.
 
 ## 0.5.0
 

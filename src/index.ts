@@ -30,7 +30,7 @@ import type * as G from "@nohead/sdk"
 
 import { collectionSchema } from "./schema.ts"
 import { collectionFromFile } from "./schema-file.ts"
-import { showVideos } from "./videos.ts"
+import { showMedia } from "./media.ts"
 
 export interface NoheadLoaderOptions extends ClientOptions {
   /** The collection's slug or ID. */
@@ -289,7 +289,7 @@ export function noheadLoader(options: NoheadLoaderOptions): Loader {
             if (typeof value === "string") {
               if (richText === "markdown") {
                 const markdown = await context.renderMarkdown(value)
-                rendered = { ...markdown, html: showVideos(markdown.html) }
+                rendered = { ...markdown, html: showMedia(markdown.html) }
               } else {
                 rendered = { html: value }
               }

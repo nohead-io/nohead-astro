@@ -369,6 +369,18 @@ describe("noheadLoader", () => {
       html: '<img src="https://images.nohead.io/plain/a/b" alt="Quay">',
       shown: '<img src="https://images.nohead.io/plain/a/b" alt="Quay">',
     },
+    {
+      name: "a description that names Astro's marker as text",
+      html: '<img src="https://images.nohead.io/plain/a/b" alt="See __ASTRO_IMAGE_=" title="Quay">',
+      shown:
+        '<img src="https://images.nohead.io/plain/a/b" alt="See __ASTRO_IMAGE_=" title="Quay">',
+    },
+    {
+      name: "an image Astro would optimise as it was, with what plugins gave it",
+      html: '<img class="wide" __ASTRO_IMAGE_="{&quot;className&quot;:[&quot;wide&quot;],&quot;alt&quot;:&quot;A \\&quot;<b>\\&quot; $& &amp;amp; co&quot;,&quot;width&quot;:600,&quot;src&quot;:&quot;https://images.nohead.io/plain/a/b?x=1&amp;y=2&quot;,&quot;index&quot;:0,&quot;inferSize&quot;:true}">',
+      shown:
+        '<img class="wide" alt="A &quot;&lt;b&gt;&quot; $&amp; &amp;amp; co" width="600" src="https://images.nohead.io/plain/a/b?x=1&amp;y=2">',
+    },
   ])("shows in a Markdown body $name", async ({ html, shown }) => {
     const { load } = loader([page([published("rec_1", { body: "" })], null)], {
       body: "body",

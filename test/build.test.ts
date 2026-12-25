@@ -9,11 +9,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 /**
  * A real build of a site: a page with one image of its own and one of
- * Nohead's, through the image service, and a post whose Markdown has a
- * video, through the loader. The service rests on a condition inside
+ * Nohead's, through the image service, and a post whose Markdown has an
+ * image and a video, through the loader. The service rests on a condition inside
  * Astro's getImage (a remote `src` that getURL returns as it is gets no
  * file in the build): this keeps it true across Astro releases,
- * and so for the HTML that the loader finds videos in.
+ * and so for the HTML that the loader finds images and videos in.
  */
 const root = fileURLToPath(new URL("fixtures/site/", import.meta.url))
 let outDir: string
@@ -81,5 +81,11 @@ it("a build plays a video in a Markdown body, and leaves one shown in code", asy
     `<video src="${video}#t=0.001" controls playsinline preload="metadata" loading="lazy" aria-label="Planing “Q&amp;A” &lt;b&gt;"><a href="${video}">Planing “Q&amp;A” &lt;b&gt;</a></video>`,
   ])
   expect(post).toContain(`<code>&lt;img src="${video}"&gt;</code>`)
-  expect(post).not.toContain("<img")
+})
+
+it("a build shows an image in a Markdown body, from a host the site optimises", async () => {
+  const post = await readFile(join(outDir, "post/index.html"), "utf8")
+  expect(post.match(/<img.*?>/g)).toEqual([
+    '<img alt="A “Q&amp;A” &lt;b&gt;" title="At dusk" src="https://images.nohead.io/plain/0000/0001">',
+  ])
 })

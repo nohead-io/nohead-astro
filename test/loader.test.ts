@@ -384,6 +384,9 @@ describe("noheadLoader", () => {
       `<img alt='<img src="${video}" alt="">' src="a.png">`,
       `<script>const a = '<img src="${video}" alt="">'</script>`,
       '<img __ASTRO_IMAGE_="x">',
+      '<img __ASTRO_IMAGE_="null">',
+      '<img __ASTRO_IMAGE_="{&quot;src&quot;:1}">',
+      `<img __ASTRO_IMAGE_="{&quot;src&quot;:&quot;${video}&quot;,&quot;alt&quot;:1}">`,
     ].map((html) => ({ name: `${html} as it is`, html, shown: html })),
     {
       name: "a video after an empty title in an SVG",

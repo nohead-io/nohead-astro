@@ -82,11 +82,17 @@ function markedAttributes(
 ): Record<string, string> | undefined {
   if (marker === undefined) return
   try {
-    return JSON.parse(marker) as Record<string, string>
+    const marked = JSON.parse(marker) as Record<string, string> | null
+    if (
+      typeof marked?.src === "string" &&
+      typeof (marked.alt ?? "") === "string"
+    )
+      return marked
   } catch {
-    // Not Astro's: someone wrote it, in HTML in the Markdown.
-    return
+    // As below.
   }
+  // Not Astro's: someone wrote it, in HTML in the Markdown.
+  return
 }
 
 /** Those attributes as HTML, in the marker's place. */

@@ -1,5 +1,6 @@
 import {
   type DefaultTreeAdapterTypes,
+  defaultTreeAdapter,
   html as spec,
   parseFragment,
 } from "parse5"
@@ -39,6 +40,9 @@ export function showVideos(html: string): string {
 
 type Element = DefaultTreeAdapterTypes.Element
 
+/** Where a page shows the content: parsed on its own, a stray `<col>` would drop an image after it. */
+const BODY = defaultTreeAdapter.createElement("body", spec.NS.HTML, [])
+
 interface Found {
   image: Element
   linked: boolean
@@ -57,7 +61,7 @@ function imagesIn(html: string): Found[] {
     linked: boolean
   }[] = [
     {
-      parent: parseFragment(html, { sourceCodeLocationInfo: true }),
+      parent: parseFragment(BODY, html, { sourceCodeLocationInfo: true }),
       linked: false,
     },
   ]
@@ -85,7 +89,7 @@ function imagesIn(html: string): Found[] {
 
 /** Whether an SVG or a formula ends with its own tag (`<svg/>`): the text after it isn't in it. */
 function closesItself(tag: string): boolean {
-  return parseFragment(`${tag}.`).childNodes.length > 1
+  return parseFragment(BODY, `${tag}.`, {}).childNodes.length > 1
 }
 
 function attributesOf(image: Element): { src?: string; alt?: string } {

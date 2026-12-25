@@ -339,6 +339,11 @@ describe("noheadLoader", () => {
       shown: player("", "Video"),
     },
     {
+      name: "a video after a tag that only a table can hold",
+      html: `<col><img src="${video}" alt="">`,
+      shown: `<col>${player("", "Video")}`,
+    },
+    {
       name: "a video with a blank description as one without",
       html: `<img src="${video}" alt=" ">`,
       shown: player("", "Video"),

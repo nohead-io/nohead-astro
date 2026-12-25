@@ -385,6 +385,16 @@ describe("noheadLoader", () => {
       '<img __ASTRO_IMAGE_="x">',
     ].map((html) => ({ name: `${html} as it is`, html, shown: html })),
     {
+      name: "a video after an empty title in an SVG",
+      html: `<svg><title/></svg><img src="${video}" alt="">`,
+      shown: `<svg><title/></svg>${player("", "Video")}`,
+    },
+    {
+      name: "a video after a closing tag with more in it",
+      html: `<script>a</script x><img src="${video}" alt="">`,
+      shown: `<script>a</script x>${player("", "Video")}`,
+    },
+    {
       name: "a video after a short comment",
       html: `<!--><img src="${video}" alt="">`,
       shown: `<!-->${player("", "Video")}`,

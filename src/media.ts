@@ -11,11 +11,12 @@ const REST = `(?:[^"'>]|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)`
  * processor writes it (every value in double quotes), or any other tag. All
  * are matched whole, so that an `<img` inside one (in an attribute too, where
  * processors leave < as it is) isn't taken for an image.
+ * An element that closes itself is one in an SVG, where it has no content.
  */
 const TAG = new RegExp(
   [
     "<!--(?:-?>|[^]*?-->|[^]*)",
-    `<(script|style|textarea|title|xmp|iframe|noembed|noframes)(?=[\\s/>])${REST}(?:[^]*?</\\1\\s*>|[^]*)`,
+    `<(script|style|textarea|title|xmp|iframe|noembed|noframes)(?=[\\s/>])${REST}(?<!/>)(?:[^]*?</\\1(?=[\\s/>])${REST}|[^]*)`,
     `<img((?:\\s+[^\\s"'<>=/]+(?:="[^"]*")?)+)\\s*/?>`,
     `</?[a-z]${REST}`,
   ].join("|"),

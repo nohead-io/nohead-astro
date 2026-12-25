@@ -141,7 +141,7 @@ function written(properties: Record<string, string>): string {
 
 function player(src: string, alt: string, linked: boolean): string {
   const url = escaped(src)
-  const text = escaped(alt)
+  const text = escaped(alt.trim())
   const label = text && ` aria-label="${text}"`
   // `#t` makes Safari show the first frame, unless the URL has a time.
   const time = src.includes("#") ? "" : "#t=0.001"

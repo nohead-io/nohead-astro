@@ -386,13 +386,26 @@ describe("noheadLoader", () => {
       '<img __ASTRO_IMAGE_="x">',
       '<img __ASTRO_IMAGE_="null">',
       '<img __ASTRO_IMAGE_="{&quot;src&quot;:1}">',
+      `<img __ASTRO_IMAGE_="{&quot;src&quot;:&quot;${video}&quot;,&quot;alt&quot;:null}">`,
+      // Text to a browser that runs scripts, whose end is in the description.
+      `<noscript><img src="${video}" alt="</noscript>"><p>Visible</p>`,
       `<img __ASTRO_IMAGE_="{&quot;src&quot;:&quot;${video}&quot;,&quot;alt&quot;:1}">`,
     ].map((html) => ({ name: `${html} as it is`, html, shown: html })),
     {
       name: "a video after an empty title in an SVG",
-      html: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg><svg/><img src="${video}" alt="">`,
-      shown: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg><svg/>${player("", "Video")}`,
+      html: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg><img src="${video}" alt="">`,
+      shown: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg>${player("", "Video")}`,
     },
+    // An image ends the SVG, which a bare player would go on in, and then
+    // the text after it would be HTML that runs.
+    ...["<svg>", "<math><mrow>"].map((open) => {
+      const text = "<textarea><img src=x onerror=alert(1)></textarea>"
+      return {
+        name: `a video that ends an open ${open}`,
+        html: `${open}<img src="${video}" alt="">${text}`,
+        shown: `${open}<span>${player("", "Video")}</span>${text}`,
+      }
+    }),
     {
       name: "a video after a closing tag with more in it",
       html: `<script>a</script x><img src="${video}" alt="">`,

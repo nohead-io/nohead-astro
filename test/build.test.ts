@@ -8,10 +8,12 @@ import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 /**
- * A real build of a site with one image of its own and one of Nohead's,
- * through the image service. The service rests on a condition inside
+ * A real build of a site: a page with one image of its own and one of
+ * Nohead's, through the image service, and a post whose Markdown has a
+ * video, through the loader. The service rests on a condition inside
  * Astro's getImage (a remote `src` that getURL returns as it is gets no
- * file in the build): this keeps it true across Astro releases.
+ * file in the build): this keeps it true across Astro releases,
+ * and so for the HTML that the loader finds videos in.
  */
 const root = fileURLToPath(new URL("fixtures/site/", import.meta.url))
 let outDir: string
@@ -32,7 +34,8 @@ beforeAll(async () => {
     fetched.push(String(input instanceof Request ? input.url : input))
     return realFetch(input, init)
   })
-  await build({ root, outDir, logLevel: "error" })
+  // Without the entries an earlier run's build kept.
+  await build({ root, outDir, logLevel: "error", force: true })
   html = await readFile(join(outDir, "index.html"), "utf8")
 }, 60_000)
 
@@ -69,4 +72,14 @@ describe("a build with the image service", () => {
     )
     expect(img("nohead")).toContain('width="1000" height="500"')
   })
+})
+
+it("a build plays a video in a Markdown body, and leaves one shown in code", async () => {
+  const post = await readFile(join(outDir, "post/index.html"), "utf8")
+  const video = "https://media.nohead.io/0000/0000"
+  expect(post.match(/<video.*?<\/video>/g)).toEqual([
+    `<video src="${video}#t=0.001" controls playsinline preload="metadata" loading="lazy" aria-label="Planing “Q&amp;A” &lt;b&gt;"><a href="${video}">Planing “Q&amp;A” &lt;b&gt;</a></video>`,
+  ])
+  expect(post).toContain(`<code>&lt;img src="${video}"&gt;</code>`)
+  expect(post).not.toContain("<img")
 })

@@ -68,11 +68,14 @@ function attributesOf(image: Element): { src?: string; alt?: string } {
   )
   if (values[MARKER] === undefined) return values
   try {
-    return JSON.parse(values[MARKER]) as { src: string; alt?: string }
+    const marked = JSON.parse(values[MARKER]) as Record<string, unknown> | null
+    const { src, alt = "" } = marked ?? {}
+    if (typeof src === "string" && typeof alt === "string") return { src, alt }
   } catch {
-    // Not Astro's: someone wrote it, in HTML in the Markdown.
-    return {}
+    // As below.
   }
+  // Not Astro's: someone wrote it, in HTML in the Markdown.
+  return {}
 }
 
 function player(src: string, alt: string, linked: boolean): string {

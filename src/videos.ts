@@ -12,8 +12,8 @@ const REST = `(?:[^"'>]|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)`
  */
 const TAG = new RegExp(
   [
-    "<!--(?:[^]*?-->|[^]*)",
-    `<(script|style|textarea|title)(?=[\\s/>])${REST}(?:[^]*?</\\1\\s*>|[^]*)`,
+    "<!--(?:-?>|[^]*?-->|[^]*)",
+    `<(script|style|textarea|title|xmp|iframe|noembed|noframes)(?=[\\s/>])${REST}(?:[^]*?</\\1\\s*>|[^]*)`,
     `<img((?:\\s+[^\\s"'<>=/]+(?:="[^"]*")?)+)\\s*/?>`,
     `</?[a-z]${REST}`,
   ].join("|"),
@@ -38,9 +38,9 @@ export function showVideos(html: string): string {
     if (!src?.startsWith(MEDIA)) return tag
     const label = alt ? ` aria-label="${alt}"` : ""
     // `#t` makes Safari show the first frame.
-    const start = `<video src="${src}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}>`
+    const start = `<video src="${src}#t=0.001"${linked ? "" : " controls"} playsinline preload="metadata" loading="lazy"${label}>`
     const text = alt || "Video"
-    // A link can't hold another.
+    // A link can't hold controls or another link: there it's a still.
     return `${start}${linked ? text : `<a href="${src}">${text}</a>`}</video>`
   })
 }

@@ -376,6 +376,8 @@ describe("noheadLoader", () => {
       `<textarea><img src="${video}" alt=""></textarea>`,
       `<iframe><img src="${video}" alt=""></iframe>`,
       `<xmp><img src="${video}" alt=""></xmp>`,
+      // Only an SVG's elements close themselves.
+      `<textarea/><img src="${video}" alt=""></textarea>`,
       `<textarea title="</textarea>"><img src="${video}" alt=""></textarea>`,
       `<img alt='<img src="${video}" alt="">' src="a.png">`,
       `<script>const a = '<img src="${video}" alt="">'</script>`,
@@ -383,8 +385,8 @@ describe("noheadLoader", () => {
     ].map((html) => ({ name: `${html} as it is`, html, shown: html })),
     {
       name: "a video after an empty title in an SVG",
-      html: `<svg><title/></svg><img src="${video}" alt="">`,
-      shown: `<svg><title/></svg>${player("", "Video")}`,
+      html: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg><svg/><img src="${video}" alt="">`,
+      shown: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg><svg/>${player("", "Video")}`,
     },
     {
       name: "a video after a closing tag with more in it",

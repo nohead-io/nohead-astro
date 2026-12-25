@@ -5,16 +5,16 @@ const MEDIA = "https://media.nohead.io/"
 const REST = `(?:[^"'>]|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)`
 
 /**
- * A comment, an element whose content is text, an `<img>` as a Markdown
+ * A comment, an element whose content is text, an SVG, an `<img>` as a Markdown
  * processor writes it (every value in double quotes), or any other tag. All
  * are matched whole, so that an `<img` inside one (in an attribute too, where
  * processors leave < as it is) isn't taken for an image.
- * An element that closes itself is one in an SVG, where it has no content.
  */
 const TAG = new RegExp(
   [
     "<!--(?:-?>|[^]*?-->|[^]*)",
-    `<(script|style|textarea|title|xmp|iframe|noembed|noframes)(?=[\\s/>])${REST}(?<!/>)(?:[^]*?</\\1(?=[\\s/>])${REST}|[^]*)`,
+    `<(script|style|textarea|title|xmp|iframe|noembed|noframes)(?=[\\s/>])${REST}(?:[^]*?</\\1(?=[\\s/>])${REST}|[^]*)`,
+    `<svg(?=[\\s/>])${REST}(?<!/>)(?:[^]*?</svg(?=[\\s/>])${REST}|[^]*)`,
     `<img((?:\\s+[^\\s"'<>=/]+(?:="[^"]*")?)+)\\s*/?>`,
     `</?[a-z]${REST}`,
   ].join("|"),

@@ -376,6 +376,8 @@ describe("noheadLoader", () => {
       `<textarea><img src="${video}" alt=""></textarea>`,
       `<iframe><img src="${video}" alt=""></iframe>`,
       `<xmp><img src="${video}" alt=""></xmp>`,
+      `<?note <img src="${video}" alt=""> ?>`,
+      `<plaintext><img src="${video}" alt=""></plaintext>`,
       // Only an SVG's elements close themselves.
       `<textarea/><img src="${video}" alt=""></textarea>`,
       `<textarea title="</textarea>"><img src="${video}" alt=""></textarea>`,
@@ -401,9 +403,14 @@ describe("noheadLoader", () => {
         .replaceAll(video, `${video}#t=10`),
     },
     {
-      name: "a video after a short comment",
-      html: `<!--><img src="${video}" alt="">`,
-      shown: `<!-->${player("", "Video")}`,
+      name: "a video after comments that end in other ways",
+      html: `<!--><!-- a --!><img src="${video}" alt="">`,
+      shown: `<!--><!-- a --!>${player("", "Video")}`,
+    },
+    {
+      name: "a video after a link that ends in another way",
+      html: `<a href="/">a</a/><img src="${video}" alt="">`,
+      shown: `<a href="/">a</a/>${player("", "Video")}`,
     },
     {
       name: "a video after a comment",

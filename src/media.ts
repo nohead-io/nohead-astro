@@ -1,87 +1,96 @@
 import { toHtml } from "hast-util-to-html"
+import { type DefaultTreeAdapterTypes, parseFragment } from "parse5"
 
 /** Where Nohead serves video to play in a page. */
 const MEDIA = "https://media.nohead.io/"
-
-/** The rest of a tag, or of the text where it's never closed. */
-const REST = `(?:[^"'>]|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)`
-
-/**
- * A comment, an element whose content is text, an SVG, an `<img>` as a Markdown
- * processor writes it (every value in double quotes), or any other tag. All
- * are matched whole, so that an `<img` inside one (in an attribute too, where
- * processors leave < as it is) isn't taken for an image.
- */
-const TAG = new RegExp(
-  [
-    "<!--(?:-?>|[^]*?-->|[^]*)",
-    `<(script|style|textarea|title|xmp|iframe|noembed|noframes)(?=[\\s/>])${REST}(?:[^]*?</\\1(?=[\\s/>])${REST}|[^]*)`,
-    `<svg(?=[\\s/>])${REST}(?<!/>)(?:[^]*?</svg(?=[\\s/>])${REST}|[^]*)`,
-    `<img((?:\\s+[^\\s"'<>=/]+(?:="[^"]*")?)+)\\s*/?>`,
-    `</?[a-z]${REST}`,
-  ].join("|"),
-  "gi"
-)
-const ATTRIBUTE = /\s([^\s"'<>=/]+)="([^"]*)"/g
 
 /**
  * For an image whose URL the site's `image.domains` or `remotePatterns` take,
  * Astro 7's default Markdown processor puts the attributes in this one, as
  * JSON, for Astro to optimise it when the entry renders. Astro only does that
  * for entries read from files: any other's image would stay like this,
- * without a `src`.
+ * without a `src`. In lower case, as HTML reads it.
  */
-const MARKER = "__ASTRO_IMAGE_"
+const MARKER = "__astro_image_"
 
 /**
  * A rendered Markdown body with its images at their own URLs, and its videos
  * as the players the API writes in HTML. Markdown has only images, so Nohead
- * writes a video as one, with the URL that plays it. Changed in the HTML
- * rather than the Markdown, as there a tag shown in code is escaped, and
- * can't be mistaken for one.
+ * writes a video as one, with the URL that plays it. Read as a browser reads
+ * it, so that an `<img>` in code, a comment or an attribute isn't taken for
+ * one, and everything else stays as it is written.
  */
 export function showMedia(html: string): string {
-  let linked = false
-  return html.replace(TAG, (tag, _, attributes?: string) => {
-    if (attributes === undefined) {
-      if (/^<\/?a[\s>]/i.test(tag)) linked = tag[1] !== "/"
-      return tag
+  let shown = ""
+  let end = 0
+  for (const { image, linked } of imagesIn(html)) {
+    const values = attributesOf(image)
+    const marked = markedAttributes(values[MARKER])
+    const { src, alt = "" } = marked ?? values
+    const at = image.sourceCodeLocation
+    const marker = at?.attrs?.[MARKER]
+    if (at && src?.startsWith(MEDIA)) {
+      shown += html.slice(end, at.startOffset) + player(src, alt, linked)
+      end = at.endOffset
+    } else if (marker && marked) {
+      shown += html.slice(end, marker.startOffset) + written(marked)
+      end = marker.endOffset
     }
-    const image = unmarked(tag)
-    const values = valuesOf(image)
-    const src = values.get("src")
-    if (!src?.startsWith(MEDIA)) return image
-    // Processors leave < and > as they are in an attribute.
-    const alt = values.get("alt")?.replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    const label = alt ? ` aria-label="${alt}"` : ""
-    // `#t` makes Safari show the first frame, unless the URL has a time.
-    const time = src.includes("#") ? "" : "#t=0.001"
-    const start = `<video src="${src}${time}"${linked ? "" : " controls"} playsinline preload="metadata" loading="lazy"${label}>`
-    const text = alt || "Video"
-    // A link can't hold controls or another link: there it's a still.
-    return `${start}${linked ? text : `<a href="${src}">${text}</a>`}</video>`
-  })
+  }
+  return shown + html.slice(end)
 }
 
-/** An `<img>`'s attributes, their values as written. */
-function valuesOf(tag: string): Map<string, string> {
-  return new Map(
-    Array.from(tag.matchAll(ATTRIBUTE), ([, name, value]) => [name!, value!])
+type Element = DefaultTreeAdapterTypes.Element
+
+/** The images of a page's part, in order, and whether each is in a link. */
+function imagesIn(html: string): { image: Element; linked: boolean }[] {
+  const root = parseFragment(html, {
+    sourceCodeLocationInfo: true,
+    // As a browser without scripts, which shows what is in a <noscript>.
+    scriptingEnabled: false,
+  })
+  const images: { image: Element; linked: boolean }[] = []
+  // Goes on with what it adds, rather than calling itself: a body can nest
+  // deeper than calls can.
+  const parents: {
+    parent: DefaultTreeAdapterTypes.ParentNode
+    linked: boolean
+  }[] = [{ parent: root, linked: false }]
+  for (const { parent, linked } of parents)
+    for (const node of parent.childNodes) {
+      if (!("tagName" in node)) continue
+      if (node.tagName === "img") images.push({ image: node, linked })
+      parents.push({
+        parent: "content" in node ? node.content : node,
+        linked: linked || node.tagName === "a",
+      })
+    }
+  return images.sort(
+    (a, b) =>
+      (a.image.sourceCodeLocation?.startOffset ?? 0) -
+      (b.image.sourceCodeLocation?.startOffset ?? 0)
   )
 }
 
-/** An `<img>` with the attributes in Astro's marker back in its place. */
-function unmarked(tag: string): string {
-  const marker = valuesOf(tag).get(MARKER)
-  if (marker === undefined) return tag
-  let properties
+function attributesOf(image: Element): Record<string, string> {
+  return Object.fromEntries(image.attrs.map(({ name, value }) => [name, value]))
+}
+
+/** The attributes in Astro's marker. They have hast's names and types: `ariaLabel`, `hidden: true`. */
+function markedAttributes(
+  marker: string | undefined
+): Record<string, string> | undefined {
+  if (marker === undefined) return
   try {
-    properties = JSON.parse(decoded(marker)) as Record<string, string>
+    return JSON.parse(marker) as Record<string, string>
   } catch {
     // Not Astro's: someone wrote it, in HTML in the Markdown.
-    return tag
+    return
   }
-  // They have hast's names and types: `ariaLabel`, `hidden: true`.
+}
+
+/** Those attributes as HTML, in the marker's place. */
+function written(properties: Record<string, string>): string {
   const image = toHtml(
     {
       type: "element",
@@ -97,16 +106,25 @@ function unmarked(tag: string): string {
     },
     { characterReferences: { useNamedReferences: true } }
   )
-  return tag.replace(`${MARKER}="${marker}"`, () =>
-    image.slice("<img ".length, -">".length)
-  )
+  return image.slice("<img ".length, -">".length)
 }
 
-/** An attribute's value, from the references processors write in one. */
-function decoded(value: string): string {
-  return value
-    .replace(/&(?:#x22|quot);/g, '"')
-    .replace(/&(?:#x27|apos);/g, "'")
-    .replaceAll("&#x60;", "`")
-    .replace(/&(?:#x26|amp);/g, "&")
+function player(src: string, alt: string, linked: boolean): string {
+  const url = escaped(src)
+  const text = escaped(alt)
+  const label = text && ` aria-label="${text}"`
+  // `#t` makes Safari show the first frame, unless the URL has a time.
+  const time = src.includes("#") ? "" : "#t=0.001"
+  const start = `<video src="${url}${time}"${linked ? "" : " controls"} playsinline preload="metadata" loading="lazy"${label}>`
+  // A link can't hold controls or another link: there it's a still.
+  const instead = text || "Video"
+  return `${start}${linked ? instead : `<a href="${url}">${instead}</a>`}</video>`
+}
+
+function escaped(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
 }

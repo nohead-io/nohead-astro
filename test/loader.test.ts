@@ -354,10 +354,7 @@ describe("noheadLoader", () => {
     {
       name: "the same, as remark writes it",
       html: `<img __ASTRO_IMAGE_="{&#x22;alt&#x22;:&#x22;Q&#x26;A &#x60;x&#x60;&#x22;,&#x22;src&#x22;:&#x22;${video}&#x22;,&#x22;index&#x22;:0}">`,
-      shown: player(
-        ' aria-label="Q&amp;A &#x60;x&#x60;"',
-        "Q&amp;A &#x60;x&#x60;"
-      ),
+      shown: player(' aria-label="Q&amp;A `x`"', "Q&amp;A `x`"),
     },
     // A link's title that opens a tag, and code that would close it: taken
     // for one, the code would become the link's attributes and run.
@@ -379,6 +376,8 @@ describe("noheadLoader", () => {
       `<textarea><img src="${video}" alt=""></textarea>`,
       `<iframe><img src="${video}" alt=""></iframe>`,
       `<xmp><img src="${video}" alt=""></xmp>`,
+      `<?note <img src="${video}" alt=""> ?>`,
+      `<plaintext><img src="${video}" alt=""></plaintext>`,
       // Only an SVG's elements close themselves.
       `<textarea/><img src="${video}" alt=""></textarea>`,
       `<textarea title="</textarea>"><img src="${video}" alt=""></textarea>`,
@@ -404,9 +403,14 @@ describe("noheadLoader", () => {
         .replaceAll(video, `${video}#t=10`),
     },
     {
-      name: "a video after a short comment",
-      html: `<!--><img src="${video}" alt="">`,
-      shown: `<!-->${player("", "Video")}`,
+      name: "a video after comments that end in other ways",
+      html: `<!--><!-- a --!><img src="${video}" alt="">`,
+      shown: `<!--><!-- a --!>${player("", "Video")}`,
+    },
+    {
+      name: "a video after a link that ends in another way",
+      html: `<a href="/">a</a/><img src="${video}" alt="">`,
+      shown: `<a href="/">a</a/>${player("", "Video")}`,
     },
     {
       name: "a video after a comment",

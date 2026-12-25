@@ -339,6 +339,11 @@ describe("noheadLoader", () => {
       shown: player("", "Video"),
     },
     {
+      name: "a video with a blank description as one without",
+      html: `<img src="${video}" alt=" ">`,
+      shown: player("", "Video"),
+    },
+    {
       name: "markup in a description as text",
       html: `<img alt="<b> src=" src="${video}">`,
       shown: player(' aria-label="&lt;b&gt; src="', "&lt;b&gt; src="),

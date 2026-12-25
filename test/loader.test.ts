@@ -368,20 +368,27 @@ describe("noheadLoader", () => {
       )
       .map((html) => ({ name: "text and titles as text", html, shown: html })),
     {
-      name: "a linked video without a link of its own inside the player",
+      name: "a linked video as a still that links, without controls or a link in it",
       html: `<a href="https://example.com/"><img src="${video}" alt="Planing"></a> <img src="${video}" alt="Planing">`,
-      shown: `<a href="https://example.com/">${player(' aria-label="Planing"', "Planing").replace(/<a.*<\/a>/, "Planing")}</a> ${player(' aria-label="Planing"', "Planing")}`,
+      shown: `<a href="https://example.com/"><video src="${video}#t=0.001" playsinline preload="metadata" loading="lazy" aria-label="Planing">Planing</video></a> ${player(' aria-label="Planing"', "Planing")}`,
     },
     // HTML in the Markdown, which processors keep: none of these is an image.
     ...[
       `<!-- <img src="${video}" alt=""> -->`,
       `<!-- <img src="${video}" alt="">`,
       `<textarea><img src="${video}" alt=""></textarea>`,
+      `<iframe><img src="${video}" alt=""></iframe>`,
+      `<xmp><img src="${video}" alt=""></xmp>`,
       `<textarea title="</textarea>"><img src="${video}" alt=""></textarea>`,
       `<img alt='<img src="${video}" alt="">' src="a.png">`,
       `<script>const a = '<img src="${video}" alt="">'</script>`,
       '<img __ASTRO_IMAGE_="x">',
     ].map((html) => ({ name: `${html} as it is`, html, shown: html })),
+    {
+      name: "a video after a short comment",
+      html: `<!--><img src="${video}" alt="">`,
+      shown: `<!-->${player("", "Video")}`,
+    },
     {
       name: "a video after a comment",
       html: `<!-- a --><img src="${video}" alt=""><!-- b -->`,

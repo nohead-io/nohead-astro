@@ -396,6 +396,16 @@ describe("noheadLoader", () => {
       html: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg><img src="${video}" alt="">`,
       shown: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg>${player("", "Video")}`,
     },
+    ...["<svg/>", '<svg viewBox="0 0 1 1" />', "<math/>"].map((closed) => ({
+      name: `a video after a closed ${closed} without a <span>`,
+      html: `<p>${closed}<img src="${video}" alt=""></p>`,
+      shown: `<p>${closed}${player("", "Video")}</p>`,
+    })),
+    {
+      name: "a video that ends an open SVG whose tag only looks closed",
+      html: `<svg id=a/><img src="${video}" alt="">`,
+      shown: `<svg id=a/><span>${player("", "Video")}</span>`,
+    },
     // An image ends the SVG, which a bare player would go on in, and then
     // the text after it would be HTML that runs.
     ...["<svg>", "<math><mrow>"].map((open) => {

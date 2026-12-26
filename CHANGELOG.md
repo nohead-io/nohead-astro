@@ -6,6 +6,14 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
+## Unreleased
+
+- With `richText: "markdown"`, a video in the `body` field's text has its
+  poster, `width` and `height` in `<Content />`, as it has with HTML, and an
+  entry renders again once its video gets a poster. This takes the key's
+  `assets:read` scope and one of the five fields `expand` can name; without
+  either, the video shows as before.
+
 ## 0.7.0
 
 - An expanded video has its `poster_url`, a frame to show before it plays

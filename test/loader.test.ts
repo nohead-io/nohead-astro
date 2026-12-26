@@ -36,6 +36,15 @@ const image = (id: string, fields: Record<string, unknown> = {}) =>
     ...fields,
   })
 
+const film = (fields: Record<string, unknown> = {}) =>
+  image("ast_5", {
+    filename: "quay.mp4",
+    content_type: "video/mp4",
+    image_url: null,
+    media_url: "https://media.nohead.io/0199/0199",
+    ...fields,
+  })
+
 /** A published record's own times, which its entry's data carries too. */
 const TIMES = {
   published_at: "2026-10-02T12:00:00.000Z",
@@ -344,8 +353,13 @@ describe("noheadLoader", () => {
   // What Astro's processor makes of an image, as the build test shows: one
   // it would optimise has its attributes in __ASTRO_IMAGE_.
   const video = "https://media.nohead.io/0199/0199"
-  const player = (label: string, text: string) =>
-    `<video src="${video}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}><a href="${video}">${text}</a></video>`
+  const withPoster = `src="${video}" poster="https://images.nohead.io/rs:fit:1600:0/plain/posters/ast_5@webp" width="1200" height="800"`
+  const player = (
+    label: string,
+    text: string,
+    shown = `src="${video}#t=0.001"`
+  ) =>
+    `<video ${shown} controls playsinline preload="metadata" loading="lazy"${label}><a href="${video}">${text}</a></video>`
   // A link's title that opens a tag, and code that would close it: taken for
   // one, the code would become the link's attributes and run.
   const textAndTitles = `<p><a href="https://example.com/" title="<img a=">A</a> <code>" src="${video} onmouseover=alert(1) x=" alt="hi"></code></p>`
@@ -361,6 +375,20 @@ describe("noheadLoader", () => {
       name: "a video without a description",
       html: `<img src="${video}" alt="">`,
       shown: player("", "Video"),
+    },
+    {
+      name: "a video with its poster and size",
+      html: `<img src="${video}" alt="Quay">`,
+      videos: [
+        film({ poster_url: "https://images.nohead.io/plain/posters/ast_5" }),
+      ],
+      shown: player(' aria-label="Quay"', "Quay", withPoster),
+    },
+    {
+      name: "a video without a poster or a description, by its filename",
+      html: `<img src="${video}" alt="">`,
+      videos: [film({ filename: "a<b>.mp4", width: null, height: null })],
+      shown: player("", "a&lt;b&gt;.mp4"),
     },
     {
       name: "markup in a description as text",
@@ -392,16 +420,77 @@ describe("noheadLoader", () => {
       html: textAndTitles,
       shown: textAndTitles,
     },
-  ])("shows in a Markdown body $name", async ({ html, shown }) => {
-    const { load } = loader([page([published("rec_1", { body: "" })], null)], {
-      body: "body",
-      richText: "markdown",
-    })
+  ])("shows in a Markdown body $name", async ({ html, videos = [], shown }) => {
+    const { load } = loader(
+      [page([published("rec_1", { body: "" }, { body: videos })], null)],
+      { body: "body", richText: "markdown" }
+    )
     const { context, entries } = astro()
     context.renderMarkdown.mockResolvedValue({ html, metadata: {} })
     await load(context)
     expect(entries.get("rec_1")!.rendered!.html).toBe(shown)
   })
+
+  it("renders a Markdown body again when its video gets a poster, and only then", async () => {
+    const { context, entries } = astro()
+    const load = async (fields: Record<string, unknown>) => {
+      context.store.set.mockClear()
+      const { calls, load } = loader(
+        [
+          page(
+            [
+              published(
+                "rec_1",
+                { cover: "ast_1", body: "A film" },
+                { cover: image("ast_1"), body: [film(fields)] }
+              ),
+            ],
+            null
+          ),
+        ],
+        { body: "body", richText: "markdown", expand: ["cover"] }
+      )
+      await load(context)
+      expect(calls.map(({ url }) => url.searchParams.get("expand"))).toEqual([
+        "cover,body",
+      ])
+      return context.store.set.mock.calls.length
+    }
+    const poster_url = "https://images.nohead.io/plain/posters/ast_5"
+    expect(await load({})).toBe(1)
+    expect(await load({})).toBe(0)
+    expect(await load({ poster_url })).toBe(1)
+    expect(await load({ poster_url })).toBe(0)
+    expect(entries.get("rec_1")!.data).toEqual({
+      cover: expect.objectContaining({ id: "ast_1" }),
+      ...TIMES,
+    })
+  })
+
+  // A key without assets:read, and a loader whose own `expand` is at the
+  // API's limit (or a body that isn't rich text).
+  it.each([
+    { status: 403, type: "authorization_error" },
+    { status: 400, type: "invalid_request" },
+  ])(
+    "loads a Markdown body without posters when their expansion gets $status",
+    async ({ status, type }) => {
+      const { calls, load } = loader(
+        [
+          apiError(status, type),
+          page([published("rec_1", { body: "Hi" })], null),
+        ],
+        { body: "body", richText: "markdown", expand: ["author"] }
+      )
+      const { context, entries } = astro()
+      await load(context)
+      expect(calls.map(({ url }) => url.searchParams.get("expand"))).toEqual([
+        "author,body",
+        "author",
+      ])
+      expect(entries.get("rec_1")!.rendered!.html).toBe("<p>Hi</p>")
+    }
+  )
 
   // Plain text isn't HTML: as a body, markup an editor typed would run.
   it.each(["document", "text"])("refuses a %s body", (richText) => {

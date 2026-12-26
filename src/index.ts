@@ -20,6 +20,7 @@ import type { Loader, LoaderContext } from "astro/loaders"
 
 import {
   AuthorizationError,
+  InvalidRequestError,
   Nohead,
   NoheadError,
   type ClientOptions,
@@ -30,7 +31,7 @@ import type * as G from "@nohead/sdk"
 
 import { collectionSchema } from "./schema.ts"
 import { collectionFromFile } from "./schema-file.ts"
-import { showMedia } from "./media.ts"
+import { showMedia, type Video } from "./media.ts"
 
 export interface NoheadLoaderOptions extends ClientOptions {
   /** The collection's slug or ID. */
@@ -60,9 +61,9 @@ export interface NoheadLoaderOptions extends ClientOptions {
    * `rendered`, so `render(entry)` returns its `<Content />`. As HTML (the
    * default), or with `richText: "markdown"`, through Astro's Markdown
    * pipeline (your remark and rehype plugins, syntax highlighting,
-   * headings), with its videos as `<video>` players, as in HTML. Only these
-   * two: `"text"` is not HTML, so markup an editor typed would run on the
-   * page.
+   * headings), with its videos as `<video>` players, as in HTML (their
+   * posters take the key's `assets:read` scope). Only these two: `"text"` is
+   * not HTML, so markup an editor typed would run on the page.
    */
   body?: string
   /**
@@ -272,20 +273,44 @@ export function noheadLoader(options: NoheadLoaderOptions): Loader {
         return
       }
       const nohead = connect()
-      const records = []
-      for await (const record of nohead.records.list(collection, {
-        limit: 100,
-        filter: { ...filter, published_at: publishedAt },
-        expand,
-      })) {
-        records.push(record)
+      const list = async (expand?: string[]) => {
+        const records = []
+        for await (const record of nohead.records.list(collection, {
+          limit: 100,
+          filter: { ...filter, published_at: publishedAt },
+          expand,
+        })) {
+          records.push(record)
+        }
+        return records
       }
+      // Markdown has only a video's URL: its poster and size come with the
+      // body's expansion. The API refuses that to a key without assets:read,
+      // past its limits, or for a field that isn't rich text: the records
+      // then load as asked, and the videos have no posters.
+      const markdownBody = richText === "markdown" ? body : undefined
+      const records =
+        markdownBody && !expand?.includes(markdownBody)
+          ? await list([...(expand ?? []), markdownBody]).catch(
+              (error: unknown) => {
+                const refused =
+                  error instanceof AuthorizationError ||
+                  error instanceof InvalidRequestError
+                if (!refused) throw error
+                return list(expand)
+              }
+            )
+          : await list(expand)
       // Every entry is made before the store changes, so a failure leaves
       // the entries as they were.
       const entries = await Promise.all(
         records.map(async (record) => {
           const data = entryData(record, publishedOnly)
-          const digest = context.generateDigest(data)
+          // A poster comes after the upload, with no change to the record.
+          const videos = markdownBody ? videosIn(record, markdownBody) : []
+          const digest = context.generateDigest(
+            videos.length ? { data, videos } : data
+          )
           if (store.get(record.id)?.digest === digest) return undefined
           let rendered
           if (body !== undefined) {
@@ -294,7 +319,10 @@ export function noheadLoader(options: NoheadLoaderOptions): Loader {
             if (typeof value === "string") {
               if (richText === "markdown") {
                 const markdown = await context.renderMarkdown(value)
-                rendered = { ...markdown, html: showMedia(markdown.html) }
+                rendered = {
+                  ...markdown,
+                  html: showMedia(markdown.html, videos),
+                }
               } else {
                 rendered = { html: value }
               }
@@ -354,6 +382,15 @@ function entryData(
     }
   }
   return data
+}
+
+/** The videos a rich text field shows, when it's expanded. */
+function videosIn(record: NoheadRecord, field: string): Video[] {
+  return [record.expanded?.[field] ?? []].flat().flatMap((embedded) => {
+    if (embedded.object !== "asset" || !embedded.media_url) return []
+    const { media_url, filename, poster_url, width, height } = embedded
+    return [{ media_url, filename, poster_url, width, height }]
+  })
 }
 
 function entryValue(

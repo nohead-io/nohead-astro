@@ -6,6 +6,14 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
+## 0.7.0
+
+- An expanded video has its `poster_url`, a frame to show before it plays
+  (`<video poster>`), and with it the video's `width` and `height`. Nohead
+  makes it a few seconds after the upload; a video over 10 minutes, or one it
+  can't read, has none. This needs `@nohead/sdk` 0.32.0, now the oldest the
+  package takes.
+
 ## 0.6.0
 
 - With `richText: "markdown"`, a video in the `body` field's text is a

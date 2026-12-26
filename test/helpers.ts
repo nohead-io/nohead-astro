@@ -117,6 +117,7 @@ const EXAMPLES: Record<string, Record<string, unknown>> = {
     purge_after: "2026-10-02T12:00:00Z",
     image_url:
       "https://images.nohead.io/plain/0199f5c2-7b1e-7c3a-9d4f-2a6b8c0e1f3d/0199f5c2-8a2d-7e4b-b1c3-5d7e9f1a2b4c",
+    poster_url: "string",
     preview_url: "string",
     file_url:
       "https://files.nohead.io/0199f5c2-7b1e-7c3a-9d4f-2a6b8c0e1f3d/0199f5c2-8a2d-7e4b-b1c3-5d7e9f1a2b4c",

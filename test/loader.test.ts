@@ -31,6 +31,7 @@ const image = (id: string, fields: Record<string, unknown> = {}) =>
     height: 800,
     image_url: `https://images.nohead.io/plain/${id}`,
     file_url: `https://files.nohead.io/${id}.jpg`,
+    poster_url: null,
     media_url: null,
     ...fields,
   })
@@ -179,6 +180,7 @@ describe("noheadLoader", () => {
               summary: null,
               cover: "ast_1",
               gallery: ["ast_2", "ast_3"],
+              film: "ast_5",
               photo: "ast_gone",
               category: "rec_9",
               editor: "rec_8",
@@ -189,6 +191,13 @@ describe("noheadLoader", () => {
             {
               cover: image("ast_1", { alt: null }),
               gallery: [image("ast_2"), image("ast_3")],
+              film: image("ast_5", {
+                filename: "ast_5.mp4",
+                content_type: "video/mp4",
+                image_url: null,
+                poster_url: "https://images.nohead.io/plain/posters/ast_5",
+                media_url: "https://media.nohead.io/ast_5",
+              }),
               photo: null,
               category: published("rec_9", { name: "Studio", about: null }),
               // Unpublished, so left out as entries are.
@@ -219,6 +228,17 @@ describe("noheadLoader", () => {
         expect.objectContaining({ id: "ast_2", alt: "A chalkboard" }),
         expect.objectContaining({ id: "ast_3", width: 1200, height: 800 }),
       ],
+      film: {
+        id: "ast_5",
+        filename: "ast_5.mp4",
+        content_type: "video/mp4",
+        alt: "A chalkboard",
+        width: 1200,
+        height: 800,
+        poster_url: "https://images.nohead.io/plain/posters/ast_5",
+        file_url: "https://files.nohead.io/ast_5.jpg",
+        media_url: "https://media.nohead.io/ast_5",
+      },
       // Expanded records carry their times too.
       category: { id: "rec_9", data: { name: "Studio", ...TIMES } },
       related: [{ id: "rec_5", data: { title: "Five", ...TIMES } }],

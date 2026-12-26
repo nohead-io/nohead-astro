@@ -78,7 +78,8 @@ function imagesIn(html: string): Found[] {
       if (node.tagName === "img") images.push({ image: node, linked })
       parents.push({
         parent: "content" in node ? node.content : node,
-        linked: linked || node.tagName === "a",
+        // A script puts a template's content anywhere, so it isn't in a link.
+        linked: !("content" in node) && (linked || node.tagName === "a"),
       })
     }
   const startOf = (image: Element) => image.sourceCodeLocation?.startOffset

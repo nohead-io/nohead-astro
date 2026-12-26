@@ -6,7 +6,7 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
-## Unreleased
+## 0.6.0
 
 - With `richText: "markdown"`, a video in the `body` field's text is a
   `<video>` player in `<Content />`, as it is with HTML, and an image or a

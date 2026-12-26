@@ -344,6 +344,11 @@ describe("noheadLoader", () => {
       shown: `<col>${player("", "Video")}`,
     },
     {
+      name: "a video in a link's template with controls",
+      html: `<a href="/x"><template><img src="${video}" alt=""></template></a>`,
+      shown: `<a href="/x"><template>${player("", "Video")}</template></a>`,
+    },
+    {
       name: "a video with a blank description as one without",
       html: `<img src="${video}" alt=" ">`,
       shown: player("", "Video"),

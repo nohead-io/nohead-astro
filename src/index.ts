@@ -99,10 +99,9 @@ export interface EmbeddedAsset {
   content_type: string
   /** The asset's alt text, when it has some. */
   alt?: string
-  /** For images, and videos when it's known: their size. */
+  /** For images: their size, and their URL (see `@nohead/sdk/images`). */
   width?: number
   height?: number
-  /** For images: their URL (see `@nohead/sdk/images`). */
   image_url?: string
   /** The file as uploaded, for any ready asset. */
   file_url?: string

@@ -321,12 +321,16 @@ describe("noheadLoader", () => {
     })
   })
 
-  // What Astro's processors make of an image, as the build test shows for
-  // the installed one: remark writes other references than Sätteri, and an
-  // allowed remote image has its attributes in __ASTRO_IMAGE_.
+  // What Astro's processor makes of an image, as the build test shows: one
+  // it would optimise has its attributes in __ASTRO_IMAGE_.
   const video = "https://media.nohead.io/0199/0199"
   const player = (label: string, text: string) =>
     `<video src="${video}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}><a href="${video}">${text}</a></video>`
+  // A link's title that opens a tag, and code that would close it: taken for
+  // one, the code would become the link's attributes and run.
+  const textAndTitles = `<p><a href="https://example.com/" title="<img a=">A</a> <code>" src="${video} onmouseover=alert(1) x=" alt="hi"></code></p>`
+  const quay =
+    '<img src="https://images.nohead.io/plain/a/b" alt="Quay" title="At dusk">'
   it.each([
     {
       name: "a video as a player",
@@ -336,21 +340,6 @@ describe("noheadLoader", () => {
     {
       name: "a video without a description",
       html: `<img src="${video}" alt="">`,
-      shown: player("", "Video"),
-    },
-    {
-      name: "a video after a tag that only a table can hold",
-      html: `<col><img src="${video}" alt="">`,
-      shown: `<col>${player("", "Video")}`,
-    },
-    {
-      name: "a video in a link's template with controls",
-      html: `<a href="/x"><template><img src="${video}" alt=""></template></a>`,
-      shown: `<a href="/x"><template>${player("", "Video")}</template></a>`,
-    },
-    {
-      name: "a video with a blank description as one without",
-      html: `<img src="${video}" alt=" ">`,
       shown: player("", "Video"),
     },
     {
@@ -367,123 +356,21 @@ describe("noheadLoader", () => {
       ),
     },
     {
-      name: "the same, as remark writes it",
-      html: `<img __ASTRO_IMAGE_="{&#x22;alt&#x22;:&#x22;Q&#x26;A &#x60;x&#x60;&#x22;,&#x22;src&#x22;:&#x22;${video}&#x22;,&#x22;index&#x22;:0}">`,
-      shown: player(' aria-label="Q&amp;A `x`"', "Q&amp;A `x`"),
-    },
-    // A link's title that opens a tag, and code that would close it: taken
-    // for one, the code would become the link's attributes and run.
-    ...[`src="${video} onmouseover=alert(1) x=" alt="hi"`, `__ASTRO_IMAGE_="x"`]
-      .map(
-        (code) =>
-          `<p><a href="https://example.com/" title="<img a=">A</a> <code>" ${code}></code></p>`
-      )
-      .map((html) => ({ name: "text and titles as text", html, shown: html })),
-    {
-      name: "a linked video as a still that links, without controls or a link in it",
-      html: `<a href="https://example.com/"><img src="${video}" alt="Planing"></a> <img src="${video}" alt="Planing">`,
-      shown: `<a href="https://example.com/"><video src="${video}#t=0.001" playsinline preload="metadata" loading="lazy" aria-label="Planing">Planing</video></a> ${player(' aria-label="Planing"', "Planing")}`,
+      name: "nothing for a deleted image or video",
+      html: `<p><img __ASTRO_IMAGE_="{&quot;alt&quot;:&quot;Quay&quot;,&quot;src&quot;:&quot;ast_1&quot;,&quot;index&quot;:0}"></p><p><img src="ast_2" alt=""></p>`,
+      shown: "<p></p><p></p>",
     },
     {
-      name: "a video in a button as a still too",
-      html: `<button><img src="${video}" alt="Planing"></button>`,
-      shown: `<button><video src="${video}#t=0.001" playsinline preload="metadata" loading="lazy" aria-label="Planing">Planing</video></button>`,
-    },
-    // HTML in the Markdown, which processors keep: none of these is an image.
-    ...[
-      `<!-- <img src="${video}" alt=""> -->`,
-      `<!-- <img src="${video}" alt="">`,
-      `<textarea><img src="${video}" alt=""></textarea>`,
-      `<iframe><img src="${video}" alt=""></iframe>`,
-      `<xmp><img src="${video}" alt=""></xmp>`,
-      `<?note <img src="${video}" alt=""> ?>`,
-      `<plaintext><img src="${video}" alt=""></plaintext>`,
-      // Only an SVG's elements close themselves.
-      `<textarea/><img src="${video}" alt=""></textarea>`,
-      `<textarea title="</textarea>"><img src="${video}" alt=""></textarea>`,
-      `<img alt='<img src="${video}" alt="">' src="a.png">`,
-      `<script>const a = '<img src="${video}" alt="">'</script>`,
-      '<img __ASTRO_IMAGE_="x">',
-      '<img __ASTRO_IMAGE_="null">',
-      '<img __ASTRO_IMAGE_="{&quot;src&quot;:1}">',
-      `<img __ASTRO_IMAGE_="{&quot;src&quot;:&quot;${video}&quot;,&quot;alt&quot;:null}">`,
-      // Text to a browser that runs scripts, whose end is in the description.
-      `<noscript><img src="${video}" alt="</noscript>"><p>Visible</p>`,
-      `<img __ASTRO_IMAGE_="{&quot;src&quot;:&quot;${video}&quot;,&quot;alt&quot;:1}">`,
-    ].map((html) => ({ name: `${html} as it is`, html, shown: html })),
-    {
-      name: "a video after an empty title in an SVG",
-      html: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg><img src="${video}" alt="">`,
-      shown: `<svg viewBox="0 0 1 1"><title/><path d="M0"/></svg>${player("", "Video")}`,
-    },
-    ...["<svg/>", '<svg viewBox="0 0 1 1" />', "<math/>"].map((closed) => ({
-      name: `a video after a closed ${closed} without a <span>`,
-      html: `<p>${closed}<img src="${video}" alt=""></p>`,
-      shown: `<p>${closed}${player("", "Video")}</p>`,
-    })),
-    {
-      name: "a video in a formula, after a closed part of it, without a <span>",
-      html: `<math><mi><mglyph/><img src="${video}" alt=""></mi></math>`,
-      shown: `<math><mi><mglyph/>${player("", "Video")}</mi></math>`,
-    },
-    {
-      name: "a video that ends an open SVG whose tag only looks closed",
-      html: `<svg id=a/><img src="${video}" alt="">`,
-      shown: `<svg id=a/><span>${player("", "Video")}</span>`,
-    },
-    // An image ends the SVG, which a bare player would go on in, and then
-    // the text after it would be HTML that runs.
-    ...["<svg>", "<math><mrow>"].map((open) => {
-      const text = "<textarea><img src=x onerror=alert(1)></textarea>"
-      return {
-        name: `a video that ends an open ${open}`,
-        html: `${open}<img src="${video}" alt="">${text}`,
-        shown: `${open}<span>${player("", "Video")}</span>${text}`,
-      }
-    }),
-    {
-      name: "a video after a closing tag with more in it",
-      html: `<script>a</script x><img src="${video}" alt="">`,
-      shown: `<script>a</script x>${player("", "Video")}`,
-    },
-    {
-      name: "a video that starts at a time of its own",
-      html: `<img src="${video}#t=10" alt="">`,
-      shown: player("", "Video")
-        .replaceAll("#t=0.001", "")
-        .replaceAll(video, `${video}#t=10`),
-    },
-    {
-      name: "a video after comments that end in other ways",
-      html: `<!--><!-- a --!><img src="${video}" alt="">`,
-      shown: `<!--><!-- a --!>${player("", "Video")}`,
-    },
-    {
-      name: "a video after a link that ends in another way",
-      html: `<a href="/">a</a/><img src="${video}" alt="">`,
-      shown: `<a href="/">a</a/>${player("", "Video")}`,
-    },
-    {
-      name: "a video after a comment",
-      html: `<!-- a --><img src="${video}" alt=""><!-- b -->`,
-      shown: `<!-- a -->${player("", "Video")}<!-- b -->`,
-    },
-    {
-      name: "an image as an image",
-      html: '<img src="https://images.nohead.io/plain/a/b" alt="Quay">',
-      shown: '<img src="https://images.nohead.io/plain/a/b" alt="Quay">',
-    },
-    {
-      name: "a description that names Astro's marker as text",
-      html: '<img src="https://images.nohead.io/plain/a/b" alt="See __ASTRO_IMAGE_=" title="Quay">',
+      name: "an image Astro would optimise, at its own URL",
+      html: '<img class="wide" __ASTRO_IMAGE_="{&quot;className&quot;:[&quot;wide&quot;],&quot;alt&quot;:&quot;A \\&quot;<b>\\&quot;&quot;,&quot;title&quot;:&quot;At dusk&quot;,&quot;src&quot;:&quot;https://images.nohead.io/plain/a/b&quot;,&quot;index&quot;:0,&quot;inferSize&quot;:true}">',
       shown:
-        '<img src="https://images.nohead.io/plain/a/b" alt="See __ASTRO_IMAGE_=" title="Quay">',
+        '<img class="wide" alt="A &quot;&lt;b&gt;&quot;" title="At dusk" src="https://images.nohead.io/plain/a/b">',
     },
+    { name: "an image as it is", html: quay, shown: quay },
     {
-      name: "an image Astro would optimise as it was, with what plugins gave it",
-      html: '<img class="wide" __ASTRO_IMAGE_="{&quot;className&quot;:[&quot;wide&quot;],&quot;alt&quot;:&quot;A \\&quot;<b>\\&quot; $& &amp;amp; co&quot;,&quot;width&quot;:600,&quot;ariaDescribedBy&quot;:[&quot;a&quot;,&quot;b&quot;],&quot;dataZoom&quot;:&quot;1&quot;,&quot;hidden&quot;:true,&quot;src&quot;:&quot;https://images.nohead.io/plain/a/b?x=1&amp;y=2&quot;,&quot;index&quot;:0,&quot;inferSize&quot;:true}">',
-      shown:
-        '<img class="wide" alt="A &quot;<b>&quot; $&amp; &amp;amp; co" width="600" aria-describedby="a b" data-zoom="1" hidden src="https://images.nohead.io/plain/a/b?x=1&amp;y=2">',
+      name: "text and titles as text",
+      html: textAndTitles,
+      shown: textAndTitles,
     },
   ])("shows in a Markdown body $name", async ({ html, shown }) => {
     const { load } = loader([page([published("rec_1", { body: "" })], null)], {

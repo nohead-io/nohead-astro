@@ -9,15 +9,14 @@ minor release may also break it, and its notes mark each such change
 ## Unreleased
 
 - With `richText: "markdown"`, a video in the `body` field's text is a
-  `<video>` player in `<Content />`, as it is with HTML. Markdown writes a
-  video as an image, so it used to be a broken one. Entries Astro kept from
-  an earlier build change when their record does, or with
-  `astro build --force` (`astro dev --force` in development).
-- With `richText: "markdown"` and Astro 7's default Markdown processor, an
-  image in the `body` field's text has its `src` in `<Content />` when
-  `image.domains` or `image.remotePatterns` takes its URL. It used to be an
-  `<img>` without one, which shows nothing. The image comes from its own URL, not optimised by
-  Astro. Entries Astro kept change as above.
+  `<video>` player in `<Content />`, as it is with HTML, and an image or a
+  video deleted since is left out. Both used to be broken images.
+- With `richText: "markdown"`, an image whose URL `image.domains` or
+  `image.remotePatterns` takes shows in `<Content />`, from its own URL. It
+  used to be an `<img>` without a `src`.
+
+After upgrading, run `astro build --force` once: Astro keeps the entries that
+haven't changed as an earlier version rendered them.
 
 ## 0.5.0
 

@@ -53,6 +53,9 @@ type Element = DefaultTreeAdapterTypes.Element
 /** Where a page shows the content: parsed on its own, a stray `<col>` would drop an image after it. */
 const BODY = defaultTreeAdapter.createElement("body", spec.NS.HTML, [])
 
+/** What can't hold controls or a link: a link itself, and a button. */
+const HOLDS_NO_CONTROLS = new Set(["a", "button"])
+
 interface Found {
   image: Element
   linked: boolean
@@ -89,7 +92,9 @@ function imagesIn(html: string): Found[] {
       parents.push({
         parent: "content" in node ? node.content : node,
         // A script puts a template's content anywhere, so it isn't in a link.
-        linked: !("content" in node) && (linked || node.tagName === "a"),
+        linked:
+          !("content" in node) &&
+          (linked || HOLDS_NO_CONTROLS.has(node.tagName)),
       })
     }
   const startOf = (image: Element) => image.sourceCodeLocation?.startOffset
@@ -153,7 +158,7 @@ function player(src: string, alt: string, linked: boolean): string {
   // `#t` makes Safari show the first frame, unless the URL has a time.
   const time = src.includes("#") ? "" : "#t=0.001"
   const start = `<video src="${url}${time}"${linked ? "" : " controls"} playsinline preload="metadata" loading="lazy"${label}>`
-  // A link can't hold controls or another link: there it's a still.
+  // In a link or a button, it's a still.
   const instead = text || "Video"
   return `${start}${linked ? instead : `<a href="${url}">${instead}</a>`}</video>`
 }

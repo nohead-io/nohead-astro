@@ -9,10 +9,11 @@ minor release may also break it, and its notes mark each such change
 ## Unreleased
 
 - With `richText: "markdown"`, a video in the `body` field's text is a
-  `<video>` player in `<Content />`, as it is with HTML. Markdown writes a
-  video as an image, so it used to be a broken one. Entries Astro kept from
-  an earlier build change when their record does, or with
-  `astro build --force` (`astro dev --force` in development).
+  `<video>` player in `<Content />`, as it is with HTML, and an image or a
+  video deleted since is left out. Both used to be broken images.
+
+After upgrading, run `astro build --force` once: Astro keeps the entries that
+haven't changed as an earlier version rendered them.
 
 ## 0.5.0
 

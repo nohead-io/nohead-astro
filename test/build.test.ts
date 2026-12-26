@@ -81,5 +81,6 @@ it("a build plays a video in a Markdown body, and leaves one shown in code", asy
     `<video src="${video}#t=0.001" controls playsinline preload="metadata" loading="lazy" aria-label="Planing “Q&amp;A” &lt;b&gt;"><a href="${video}">Planing “Q&amp;A” &lt;b&gt;</a></video>`,
   ])
   expect(post).toContain(`<code>&lt;img src="${video}"&gt;</code>`)
+  // The deleted image in it is left out.
   expect(post).not.toContain("<img")
 })

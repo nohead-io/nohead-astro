@@ -12,6 +12,7 @@ const post = {
   data: {
     body: [
       `![Planing "Q&A" <b>](${video})`,
+      "![Deleted](ast_1)",
       `\`\`\`html\n<img src="${video}">\n\`\`\``,
       `\`<img src="${video}">\``,
     ].join("\n\n"),

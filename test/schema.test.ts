@@ -128,6 +128,15 @@ const cover = {
   height: 800,
   image_url: "https://images.nohead.io/plain/a",
 }
+const film = {
+  id: "ast_2",
+  filename: "b.mp4",
+  content_type: "video/mp4",
+  width: 1920,
+  height: 1080,
+  poster_url: "https://images.nohead.io/plain/posters/b",
+  media_url: "https://media.nohead.io/b",
+}
 const entry = {
   title: "One",
   slug: "one",
@@ -136,7 +145,7 @@ const entry = {
   authors: ["rec_a", "rec_b"],
   summary: "First",
   cover,
-  gallery: [cover],
+  gallery: [cover, film],
   notes: "<p>Notes</p>",
   tags: ["studio"],
   status: "live",

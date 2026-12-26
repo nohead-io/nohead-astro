@@ -99,10 +99,16 @@ export interface EmbeddedAsset {
   content_type: string
   /** The asset's alt text, when it has some. */
   alt?: string
-  /** For images: their size, and their URL (see `@nohead/sdk/images`). */
+  /** An image's size, or a video's once it has a poster. */
   width?: number
   height?: number
+  /** For images: their URL (see `@nohead/sdk/images`). */
   image_url?: string
+  /**
+   * For videos: a frame to show before they play, for `<video poster>`. Its
+   * URL takes the options an `image_url` does. Made after the upload.
+   */
+  poster_url?: string
   /** The file as uploaded, for any ready asset. */
   file_url?: string
   /** For video and audio: the URL that plays inline. */
@@ -369,6 +375,7 @@ function entryValue(
       width: embedded.width,
       height: embedded.height,
       image_url: embedded.image_url,
+      poster_url: embedded.poster_url,
       file_url: embedded.file_url,
       media_url: embedded.media_url,
     }),

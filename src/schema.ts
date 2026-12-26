@@ -194,6 +194,7 @@ function embeddedAsset(z: Z): Schema {
     width: z.number().optional(),
     height: z.number().optional(),
     image_url: z.string().optional(),
+    poster_url: z.string().optional(),
     file_url: z.string().optional(),
     media_url: z.string().optional(),
   })

@@ -16,10 +16,10 @@ const ADDED = new Set(["index", "inferSize", "className"])
 
 /**
  * A rendered Markdown body with its images at their own URLs, and its videos
- * as the players the API writes in HTML. Markdown has only images, so Nohead writes a video as one, with the
- * URL that plays it, and a deleted image or video with its asset's ID, which
- * shows nothing here, as in HTML. Read with a parser, so that an `<img>` in
- * code or an attribute isn't taken for one.
+ * as the players the API writes in HTML. Markdown has only images, so Nohead
+ * writes a video as one, with the URL that plays it, and a deleted image or
+ * video with its asset's ID, which shows nothing here, as in HTML. Read with a
+ * parser, so that an `<img>` in code or an attribute isn't taken for one.
  */
 export function showMedia(html: string): string {
   let shown = ""

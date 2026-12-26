@@ -384,6 +384,11 @@ describe("noheadLoader", () => {
       html: `<a href="https://example.com/"><img src="${video}" alt="Planing"></a> <img src="${video}" alt="Planing">`,
       shown: `<a href="https://example.com/"><video src="${video}#t=0.001" playsinline preload="metadata" loading="lazy" aria-label="Planing">Planing</video></a> ${player(' aria-label="Planing"', "Planing")}`,
     },
+    {
+      name: "a video in a button as a still too",
+      html: `<button><img src="${video}" alt="Planing"></button>`,
+      shown: `<button><video src="${video}#t=0.001" playsinline preload="metadata" loading="lazy" aria-label="Planing">Planing</video></button>`,
+    },
     // HTML in the Markdown, which processors keep: none of these is an image.
     ...[
       `<!-- <img src="${video}" alt=""> -->`,

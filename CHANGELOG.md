@@ -6,11 +6,14 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
-## Unreleased
+## 0.6.0
 
 - With `richText: "markdown"`, a video in the `body` field's text is a
   `<video>` player in `<Content />`, as it is with HTML, and an image or a
   video deleted since is left out. Both used to be broken images.
+- With `richText: "markdown"`, an image whose URL `image.domains` or
+  `image.remotePatterns` takes shows in `<Content />`, from its own URL. It
+  used to be an `<img>` without a `src`.
 
 After upgrading, run `astro build --force` once: Astro keeps the entries that
 haven't changed as an earlier version rendered them.

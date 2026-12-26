@@ -360,6 +360,12 @@ describe("noheadLoader", () => {
       html: `<p><img __ASTRO_IMAGE_="{&quot;alt&quot;:&quot;Quay&quot;,&quot;src&quot;:&quot;ast_1&quot;,&quot;index&quot;:0}"></p><p><img src="ast_2" alt=""></p>`,
       shown: "<p></p><p></p>",
     },
+    {
+      name: "an image Astro would optimise, at its own URL",
+      html: '<img class="wide" __ASTRO_IMAGE_="{&quot;className&quot;:[&quot;wide&quot;],&quot;alt&quot;:&quot;A \\&quot;<b>\\&quot;&quot;,&quot;title&quot;:&quot;At dusk&quot;,&quot;src&quot;:&quot;https://images.nohead.io/plain/a/b&quot;,&quot;index&quot;:0,&quot;inferSize&quot;:true}">',
+      shown:
+        '<img class="wide" alt="A &quot;&lt;b&gt;&quot;" title="At dusk" src="https://images.nohead.io/plain/a/b">',
+    },
     { name: "an image as it is", html: quay, shown: quay },
     {
       name: "text and titles as text",

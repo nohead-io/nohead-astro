@@ -13,6 +13,7 @@ const post = {
     body: [
       `![Planing "Q&A" <b>](${video})`,
       "![Deleted](ast_1)",
+      '![A "Q&A" <b>](https://images.nohead.io/plain/0000/0001 "At dusk")',
       `\`\`\`html\n<img src="${video}">\n\`\`\``,
       `\`<img src="${video}">\``,
     ].join("\n\n"),

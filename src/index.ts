@@ -30,6 +30,7 @@ import type * as G from "@nohead/sdk"
 
 import { collectionSchema } from "./schema.ts"
 import { collectionFromFile } from "./schema-file.ts"
+import { showMedia } from "./media.ts"
 
 export interface NoheadLoaderOptions extends ClientOptions {
   /** The collection's slug or ID. */
@@ -59,8 +60,9 @@ export interface NoheadLoaderOptions extends ClientOptions {
    * `rendered`, so `render(entry)` returns its `<Content />`. As HTML (the
    * default), or with `richText: "markdown"`, through Astro's Markdown
    * pipeline (your remark and rehype plugins, syntax highlighting,
-   * headings). Only these two: `"text"` is not HTML, so markup an editor
-   * typed would run on the page.
+   * headings), with its videos as `<video>` players, as in HTML. Only these
+   * two: `"text"` is not HTML, so markup an editor typed would run on the
+   * page.
    */
   body?: string
   /**
@@ -284,10 +286,12 @@ export function noheadLoader(options: NoheadLoaderOptions): Loader {
             const value = data[body]
             delete data[body]
             if (typeof value === "string") {
-              rendered =
-                richText === "markdown"
-                  ? await context.renderMarkdown(value)
-                  : { html: value }
+              if (richText === "markdown") {
+                const markdown = await context.renderMarkdown(value)
+                rendered = { ...markdown, html: showMedia(markdown.html) }
+              } else {
+                rendered = { html: value }
+              }
             }
           }
           const parsed = await context.parseData({ id: record.id, data })
@@ -334,7 +338,7 @@ function entryData(
     !(publishedOnly && embedded.object === "record" && !embedded.published_at)
   for (const [key, embedded] of Object.entries(record.expanded ?? {})) {
     const value = record.data[key]
-    // A rich text field's expansion (the assets its images show) is a list
+    // A rich text field's expansion (the images and videos it shows) is a list
     // beside a single value: the field keeps its text.
     if (Array.isArray(value) && Array.isArray(embedded)) {
       data[key] = embedded.filter(shown).map(entryValue)

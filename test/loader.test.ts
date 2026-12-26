@@ -321,6 +321,62 @@ describe("noheadLoader", () => {
     })
   })
 
+  // What Astro's processor makes of an image, as the build test shows: one
+  // it would optimise has its attributes in __ASTRO_IMAGE_.
+  const video = "https://media.nohead.io/0199/0199"
+  const player = (label: string, text: string) =>
+    `<video src="${video}#t=0.001" controls playsinline preload="metadata" loading="lazy"${label}><a href="${video}">${text}</a></video>`
+  // A link's title that opens a tag, and code that would close it: taken for
+  // one, the code would become the link's attributes and run.
+  const textAndTitles = `<p><a href="https://example.com/" title="<img a=">A</a> <code>" src="${video} onmouseover=alert(1) x=" alt="hi"></code></p>`
+  const quay =
+    '<img src="https://images.nohead.io/plain/a/b" alt="Quay" title="At dusk">'
+  it.each([
+    {
+      name: "a video as a player",
+      html: `<p><img src="${video}" alt="Planing a board"></p>`,
+      shown: `<p>${player(' aria-label="Planing a board"', "Planing a board")}</p>`,
+    },
+    {
+      name: "a video without a description",
+      html: `<img src="${video}" alt="">`,
+      shown: player("", "Video"),
+    },
+    {
+      name: "markup in a description as text",
+      html: `<img alt="<b> src=" src="${video}">`,
+      shown: player(' aria-label="&lt;b&gt; src="', "&lt;b&gt; src="),
+    },
+    {
+      name: "a video Astro would optimise",
+      html: `<img __ASTRO_IMAGE_="{&quot;alt&quot;:&quot;A \\&quot;<b>\\&quot; &amp;amp; co&quot;,&quot;src&quot;:&quot;${video}&quot;,&quot;index&quot;:0}">`,
+      shown: player(
+        ' aria-label="A &quot;&lt;b&gt;&quot; &amp;amp; co"',
+        "A &quot;&lt;b&gt;&quot; &amp;amp; co"
+      ),
+    },
+    {
+      name: "nothing for a deleted image or video",
+      html: `<p><img __ASTRO_IMAGE_="{&quot;alt&quot;:&quot;Quay&quot;,&quot;src&quot;:&quot;ast_1&quot;,&quot;index&quot;:0}"></p><p><img src="ast_2" alt=""></p>`,
+      shown: "<p></p><p></p>",
+    },
+    { name: "an image as it is", html: quay, shown: quay },
+    {
+      name: "text and titles as text",
+      html: textAndTitles,
+      shown: textAndTitles,
+    },
+  ])("shows in a Markdown body $name", async ({ html, shown }) => {
+    const { load } = loader([page([published("rec_1", { body: "" })], null)], {
+      body: "body",
+      richText: "markdown",
+    })
+    const { context, entries } = astro()
+    context.renderMarkdown.mockResolvedValue({ html, metadata: {} })
+    await load(context)
+    expect(entries.get("rec_1")!.rendered!.html).toBe(shown)
+  })
+
   // Plain text isn't HTML: as a body, markup an editor typed would run.
   it.each(["document", "text"])("refuses a %s body", (richText) => {
     expect(() =>

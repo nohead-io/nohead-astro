@@ -197,6 +197,8 @@ function embeddedAsset(z: Z): Schema {
     poster_url: z.string().optional(),
     file_url: z.string().optional(),
     media_url: z.string().optional(),
+    duration_ms: z.number().optional(),
+    has_audio: z.boolean().optional(),
   })
 }
 

@@ -33,6 +33,8 @@ const image = (id: string, fields: Record<string, unknown> = {}) =>
     file_url: `https://files.nohead.io/${id}.jpg`,
     poster_url: null,
     media_url: null,
+    duration_ms: null,
+    has_audio: null,
     ...fields,
   })
 
@@ -206,6 +208,8 @@ describe("noheadLoader", () => {
                 image_url: null,
                 poster_url: "https://images.nohead.io/plain/posters/ast_5",
                 media_url: "https://media.nohead.io/ast_5",
+                duration_ms: 82_400,
+                has_audio: false,
               }),
               photo: null,
               category: published("rec_9", { name: "Studio", about: null }),
@@ -247,6 +251,8 @@ describe("noheadLoader", () => {
         poster_url: "https://images.nohead.io/plain/posters/ast_5",
         file_url: "https://files.nohead.io/ast_5.jpg",
         media_url: "https://media.nohead.io/ast_5",
+        duration_ms: 82_400,
+        has_audio: false,
       },
       // Expanded records carry their times too.
       category: { id: "rec_9", data: { name: "Studio", ...TIMES } },

@@ -136,6 +136,8 @@ const film = {
   height: 1080,
   poster_url: "https://images.nohead.io/plain/posters/b",
   media_url: "https://media.nohead.io/b",
+  duration_ms: 82_400,
+  has_audio: false,
 }
 const entry = {
   title: "One",

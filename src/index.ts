@@ -114,6 +114,10 @@ export interface EmbeddedAsset {
   file_url?: string
   /** For video and audio: the URL that plays inline. */
   media_url?: string
+  /** A video's length in milliseconds. Read after the upload. */
+  duration_ms?: number
+  /** Whether a video has an audio track. Comes with `duration_ms`. */
+  has_audio?: boolean
 }
 
 /** An expanded relation field's value: the related record's ID and fields. */
@@ -415,6 +419,8 @@ function entryValue(
       poster_url: embedded.poster_url,
       file_url: embedded.file_url,
       media_url: embedded.media_url,
+      duration_ms: embedded.duration_ms,
+      has_audio: embedded.has_audio,
     }),
   }
 }

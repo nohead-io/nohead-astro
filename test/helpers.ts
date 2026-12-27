@@ -112,6 +112,8 @@ const EXAMPLES: Record<string, Record<string, unknown>> = {
     byte_size: 1,
     width: 1,
     height: 1,
+    duration_ms: 1,
+    has_audio: false,
     status: "pending",
     deleted_at: "2026-10-02T12:00:00Z",
     purge_after: "2026-10-02T12:00:00Z",

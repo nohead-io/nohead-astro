@@ -6,6 +6,13 @@ releases; a change that could break your site is a major one. Before 1.0, a
 minor release may also break it, and its notes mark each such change
 **Breaking**. Each release's section is its GitHub release's notes.
 
+## 0.9.0
+
+- An expanded video has its length in milliseconds, `duration_ms`, and
+  `has_audio`, whether it has an audio track, even a silent one. Nohead reads
+  both a few seconds after the upload; a video whose length it can't read has
+  neither. This needs `@nohead/sdk` 0.34.0, now the oldest the package takes.
+
 ## 0.8.0
 
 - With `richText: "markdown"`, a video in the `body` field's text has its
